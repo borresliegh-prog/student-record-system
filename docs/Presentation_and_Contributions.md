@@ -20,15 +20,13 @@
 
 ---
 
-## 2. Individual Contribution Statement (Template — One Paragraph Per Member)
+## 2. Individual Contribution Statement (One Paragraph Per Member)
 
-> **Instructions**: Replace the bracketed placeholders with your actual team members' names and GitHub handles before final submission.
+**Member 1 — Laliegh Grace Borres (`@borresliegh-prog`):**
+Designed the domain model and Object-Oriented architecture (`Person`, `Student`, `UndergraduateStudent`, `GraduateStudent`, `Course`, `Enrollment`), defined the `Gradable` and `Reportable` interfaces, and created the UML Class and Use Case diagrams in `docs/UML_Diagrams.md`. Also implemented the `GpaCalculator` logic for Philippine CHED 1.00–5.00 grade transmutation and credit-weighted semester and cumulative GWA computation.
 
-**Member 1 — [Full Name] (`@github-username`):**
-Designed the domain model and Object-Oriented architecture (`Person`, `Student`, `UndergraduateStudent`, `GraduateStudent`, `Course`, `Enrollment`), defined the `Gradable` and `Reportable` interfaces, and created the UML Class and Use Case diagrams in `docs/UML_Diagrams.md`. Also implemented the `GpaCalculator` logic for numeric-to-letter grade conversion and credit-weighted semester and cumulative GPA computation.
-
-**Member 2 — [Full Name] (`@github-username`):**
+**Member 2 — Jelica Dacumos (`@github-username`):**
 Implemented the SQLite JDBC persistence layer (`DatabaseManager`, `Repository`, `SqliteStudentRepository`, `SqliteCourseRepository`, `SqliteEnrollmentRepository`) including foreign key constraints and prepared statements. Built the `StudentRecordService` validation rules and custom exception hierarchy (`StudentRecordException`, `ValidationException`, `InvalidGradeException`, `DuplicateEnrollmentException`, `StudentNotFoundException`, `CourseNotFoundException`, `DataPersistenceException`).
 
-**Member 3 — [Full Name] (`@github-username`):**
-Developed the Java Swing graphical user interface (`MainFrame` and `Main`), connecting all four tabs (Students, Courses, Enrollments & Grades, Transcript & GPA Report) with live table filtering, error dialogs, and `.txt` transcript export. Wrote the JUnit 5 unit test suite (`StudentRecordSystemTest`), compiled the 3–5 page project documentation, and coordinated the final demo presentation.
+**Member 3 — Jiro Estojero (`@github-username`):**
+Developed the Java Swing graphical user interface (`MainFrame`, `Theme`, and `Main`), connecting all four sections (Students, Courses, Enrollments & Grades, Transcript & GWA) with live table filtering, searchable dropdowns, error dialogs, and styled PDF transcript export (`SimplePdfExporter`). Wrote the JUnit 5 unit test suite (`StudentRecordSystemTest`), compiled the 3–5 page project documentation, and coordinated the final demo presentation.
