@@ -69,6 +69,18 @@ public class StudentRecordService {
         }
     }
 
+    /**
+     * Soft-deletes (archives) or restores a student without destroying historical TOR records.
+     */
+    public String toggleStudentArchive(String studentId) throws StudentNotFoundException, DataPersistenceException {
+        Student student = studentRepo.findById(studentId)
+                .orElseThrow(() -> new StudentNotFoundException("Student not found: " + studentId));
+        String nextStatus = student.isActive() ? "ARCHIVED" : "ACTIVE";
+        student.setStatus(nextStatus);
+        studentRepo.update(student);
+        return nextStatus;
+    }
+
     public List<Student> getAllStudents() throws DataPersistenceException {
         return studentRepo.findAll();
     }
@@ -138,7 +150,22 @@ public class StudentRecordService {
             throw new ValidationException("Enrollment record #" + enrollmentId + " does not exist.");
         }
         double rounded = Math.round(numericGrade * 100.0) / 100.0;
-        enrollmentRepo.updateGrade(enrollmentId, rounded);
+        enrollmentRepo.updateGrade(enrollmentId, rounded, Enrollment.STATUS_REGULAR);
+    }
+
+    /**
+     * Marks an enrollment as INC (Incomplete) or DRP (Dropped) without pulling down GWA.
+     */
+    public void markGradeStatus(int enrollmentId, String gradeStatus)
+            throws ValidationException, DataPersistenceException {
+        if (!Enrollment.STATUS_INC.equalsIgnoreCase(gradeStatus)
+                && !Enrollment.STATUS_DRP.equalsIgnoreCase(gradeStatus)) {
+            throw new ValidationException("Invalid status. Use INC or DRP.");
+        }
+        if (enrollmentRepo.findById(enrollmentId).isEmpty()) {
+            throw new ValidationException("Enrollment record #" + enrollmentId + " does not exist.");
+        }
+        enrollmentRepo.updateGrade(enrollmentId, null, gradeStatus.toUpperCase());
     }
 
     public void dropEnrollment(int enrollmentId) throws ValidationException, DataPersistenceException {
@@ -206,8 +233,9 @@ public class StudentRecordService {
                     }
                     String numericStr = e.hasGrade() ? String.format("%.2f", e.getNumericGrade()) : "N/A";
                     String chedStr = e.hasGrade() ? String.format("%.2f", e.getGradePoints()) : "N/A";
-                    String status = !e.hasGrade() ? "PENDING"
-                            : (e.isPassing(student.getPassingGrade()) ? "PASSED" : "FAILED");
+                    String status = !Enrollment.STATUS_REGULAR.equalsIgnoreCase(e.getGradeStatus())
+                            ? e.getGradeStatus()
+                            : (!e.hasGrade() ? "PENDING" : (e.isPassing(student.getPassingGrade()) ? "PASSED" : "FAILED"));
 
                     sb.append(String.format("%-10s %-24s %5d %8s %6s %-12s %8s%n",
                             e.getCourse().getCourseCode(),
@@ -281,8 +309,9 @@ public class StudentRecordService {
                     String bg = (i % 2 == 1) ? "#F8FAFC" : "#FFFFFF";
                     String numericStr = e.hasGrade() ? String.format("%.2f", e.getNumericGrade()) : "N/A";
                     String chedStr = e.hasGrade() ? String.format("%.2f", e.getGradePoints()) : "N/A";
-                    String status = !e.hasGrade() ? "PENDING"
-                            : (e.isPassing(student.getPassingGrade()) ? "PASSED" : "FAILED");
+                    String status = !Enrollment.STATUS_REGULAR.equalsIgnoreCase(e.getGradeStatus())
+                            ? e.getGradeStatus()
+                            : (!e.hasGrade() ? "PENDING" : (e.isPassing(student.getPassingGrade()) ? "PASSED" : "FAILED"));
                     String statusColor = "PASSED".equals(status) ? "#059669" : ("FAILED".equals(status) ? "#DC2626" : "#64748B");
 
                     html.append("<tr style='background:").append(bg).append("; border-top:1px solid #E2E8F0;'>")

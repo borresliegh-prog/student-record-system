@@ -13,6 +13,7 @@ public abstract class Student extends Person implements Reportable {
     private final String studentId;
     private String program;
     private int yearLevel;
+    private String status = "ACTIVE";
     private final List<Enrollment> enrollments;
 
     protected Student(String studentId, String fullName, String email, String program, int yearLevel) {
@@ -41,6 +42,18 @@ public abstract class Student extends Person implements Reportable {
 
     public void setYearLevel(int yearLevel) {
         this.yearLevel = yearLevel;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = (status == null || status.isBlank()) ? "ACTIVE" : status.trim().toUpperCase();
+    }
+
+    public boolean isActive() {
+        return "ACTIVE".equalsIgnoreCase(status);
     }
 
     public List<Enrollment> getEnrollments() {

@@ -25,7 +25,7 @@ public class SqliteEnrollmentRepository {
     }
 
     public Enrollment save(Enrollment enrollment) throws DataPersistenceException {
-        String sql = "INSERT INTO enrollments (student_id, course_code, semester, numeric_grade) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO enrollments (student_id, course_code, semester, numeric_grade, grade_status) VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = dbManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, enrollment.getStudentId());
@@ -36,6 +36,7 @@ public class SqliteEnrollmentRepository {
             } else {
                 ps.setDouble(4, enrollment.getNumericGrade());
             }
+            ps.setString(5, enrollment.getGradeStatus());
             ps.executeUpdate();
 
             try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -49,8 +50,8 @@ public class SqliteEnrollmentRepository {
         }
     }
 
-    public void updateGrade(int enrollmentId, Double numericGrade) throws DataPersistenceException {
-        String sql = "UPDATE enrollments SET numeric_grade = ? WHERE enrollment_id = ?";
+    public void updateGrade(int enrollmentId, Double numericGrade, String gradeStatus) throws DataPersistenceException {
+        String sql = "UPDATE enrollments SET numeric_grade = ?, grade_status = ? WHERE enrollment_id = ?";
         try (Connection conn = dbManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             if (numericGrade == null) {
@@ -58,7 +59,8 @@ public class SqliteEnrollmentRepository {
             } else {
                 ps.setDouble(1, numericGrade);
             }
-            ps.setInt(2, enrollmentId);
+            ps.setString(2, gradeStatus);
+            ps.setInt(3, enrollmentId);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DataPersistenceException("Failed to update grade for enrollment " + enrollmentId + ": " + e.getMessage(), e);
@@ -82,7 +84,7 @@ public class SqliteEnrollmentRepository {
 
     public Optional<Enrollment> findById(int enrollmentId) throws DataPersistenceException {
         String sql = """
-                SELECT e.enrollment_id, e.student_id, e.semester, e.numeric_grade,
+                SELECT e.enrollment_id, e.student_id, e.semester, e.numeric_grade, e.grade_status,
                        c.course_code, c.title, c.credits
                 FROM enrollments e
                 JOIN courses c ON e.course_code = c.course_code
@@ -104,7 +106,7 @@ public class SqliteEnrollmentRepository {
 
     public List<Enrollment> findByStudentId(String studentId) throws DataPersistenceException {
         String sql = """
-                SELECT e.enrollment_id, e.student_id, e.semester, e.numeric_grade,
+                SELECT e.enrollment_id, e.student_id, e.semester, e.numeric_grade, e.grade_status,
                        c.course_code, c.title, c.credits
                 FROM enrollments e
                 JOIN courses c ON e.course_code = c.course_code
@@ -128,7 +130,7 @@ public class SqliteEnrollmentRepository {
 
     public List<Enrollment> findAll() throws DataPersistenceException {
         String sql = """
-                SELECT e.enrollment_id, e.student_id, e.semester, e.numeric_grade,
+                SELECT e.enrollment_id, e.student_id, e.semester, e.numeric_grade, e.grade_status,
                        c.course_code, c.title, c.credits
                 FROM enrollments e
                 JOIN courses c ON e.course_code = c.course_code
@@ -166,12 +168,14 @@ public class SqliteEnrollmentRepository {
         );
         Object gradeObj = rs.getObject("numeric_grade");
         Double numericGrade = gradeObj == null ? null : ((Number) gradeObj).doubleValue();
+        String gradeStatus = rs.getString("grade_status");
         return new Enrollment(
                 rs.getInt("enrollment_id"),
                 rs.getString("student_id"),
                 course,
                 rs.getString("semester"),
-                numericGrade
+                numericGrade,
+                gradeStatus
         );
     }
 }

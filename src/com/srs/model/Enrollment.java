@@ -4,21 +4,33 @@ import com.srs.service.GpaCalculator;
 
 /**
  * Represents a student's enrollment in a course for a specific semester,
- * implementing Gradable to support grade conversion and GPA calculation.
+ * supporting REGULAR numeric grades as well as INC (Incomplete) and DRP (Dropped) statuses.
  */
 public class Enrollment implements Gradable {
+    public static final String STATUS_REGULAR = "REGULAR";
+    public static final String STATUS_INC = "INC";
+    public static final String STATUS_DRP = "DRP";
+
     private int enrollmentId;
     private final String studentId;
     private final Course course;
     private final String semester;
     private Double numericGrade;
+    private String gradeStatus;
 
     public Enrollment(int enrollmentId, String studentId, Course course, String semester, Double numericGrade) {
+        this(enrollmentId, studentId, course, semester, numericGrade, STATUS_REGULAR);
+    }
+
+    public Enrollment(int enrollmentId, String studentId, Course course, String semester,
+                      Double numericGrade, String gradeStatus) {
         this.enrollmentId = enrollmentId;
         this.studentId = studentId;
         this.course = course;
         this.semester = semester;
         this.numericGrade = numericGrade;
+        this.gradeStatus = (gradeStatus == null || gradeStatus.isBlank())
+                ? STATUS_REGULAR : gradeStatus.trim().toUpperCase();
     }
 
     public int getEnrollmentId() {
@@ -41,6 +53,15 @@ public class Enrollment implements Gradable {
         return semester;
     }
 
+    public String getGradeStatus() {
+        return gradeStatus;
+    }
+
+    public void setGradeStatus(String gradeStatus) {
+        this.gradeStatus = (gradeStatus == null || gradeStatus.isBlank())
+                ? STATUS_REGULAR : gradeStatus.trim().toUpperCase();
+    }
+
     @Override
     public Double getNumericGrade() {
         return numericGrade;
@@ -52,13 +73,19 @@ public class Enrollment implements Gradable {
 
     @Override
     public boolean hasGrade() {
-        return numericGrade != null;
+        return STATUS_REGULAR.equalsIgnoreCase(gradeStatus) && numericGrade != null;
     }
 
     @Override
     public String getLetterGrade() {
+        if (STATUS_INC.equalsIgnoreCase(gradeStatus)) {
+            return "Incomplete";
+        }
+        if (STATUS_DRP.equalsIgnoreCase(gradeStatus)) {
+            return "Dropped";
+        }
         if (!hasGrade()) {
-            return "N/A";
+            return "Pending";
         }
         return GpaCalculator.toLetterGrade(numericGrade);
     }

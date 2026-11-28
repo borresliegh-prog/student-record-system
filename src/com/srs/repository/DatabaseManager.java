@@ -65,7 +65,8 @@ public class DatabaseManager {
                     email TEXT NOT NULL,
                     program TEXT NOT NULL,
                     year_level INTEGER NOT NULL,
-                    student_type TEXT NOT NULL CHECK (student_type IN ('UNDERGRADUATE', 'GRADUATE'))
+                    student_type TEXT NOT NULL CHECK (student_type IN ('UNDERGRADUATE', 'GRADUATE')),
+                    status TEXT NOT NULL DEFAULT 'ACTIVE'
                 );
                 """;
 
@@ -84,6 +85,7 @@ public class DatabaseManager {
                     course_code TEXT NOT NULL,
                     semester TEXT NOT NULL,
                     numeric_grade REAL,
+                    grade_status TEXT NOT NULL DEFAULT 'REGULAR',
                     UNIQUE (student_id, course_code, semester),
                     FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE,
                     FOREIGN KEY (course_code) REFERENCES courses(course_code) ON DELETE CASCADE
@@ -94,6 +96,9 @@ public class DatabaseManager {
             stmt.execute(createStudents);
             stmt.execute(createCourses);
             stmt.execute(createEnrollments);
+            // Safe migrations for existing databases
+            try { stmt.execute("ALTER TABLE students ADD COLUMN status TEXT NOT NULL DEFAULT 'ACTIVE'"); } catch (SQLException ignored) {}
+            try { stmt.execute("ALTER TABLE enrollments ADD COLUMN grade_status TEXT NOT NULL DEFAULT 'REGULAR'"); } catch (SQLException ignored) {}
         } catch (SQLException e) {
             throw new DataPersistenceException("Failed to initialize database schema: " + e.getMessage(), e);
         }

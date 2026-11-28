@@ -153,4 +153,32 @@ class StudentRecordSystemTest {
         assertTrue(Files.exists(backupFile));
         assertTrue(Files.size(backupFile) > 0);
     }
+
+    @Test
+    void testRetakeBestGradeAndIncDrpAndArchiving() throws Exception {
+        service.registerStudent(new UndergraduateStudent("S010", "John Lei De Borja", "john@univ.edu", "BS IT", 2));
+        service.addCourse(new Course("IT201", "Data Structures", 3));
+        service.addCourse(new Course("IT202", "Web Systems", 3));
+
+        // Failed first attempt (5.00), then retaken with 95.0 (1.25)
+        Enrollment failAttempt = service.enrollStudent("S010", "IT201", "2026 - 1st Sem");
+        service.recordGrade(failAttempt.getEnrollmentId(), 70.0);
+        Enrollment retakeAttempt = service.enrollStudent("S010", "IT201", "2026 - 2nd Sem");
+        service.recordGrade(retakeAttempt.getEnrollmentId(), 95.0);
+
+        // INC should not pull down GWA
+        Enrollment incCourse = service.enrollStudent("S010", "IT202", "2026 - 2nd Sem");
+        service.markGradeStatus(incCourse.getEnrollmentId(), Enrollment.STATUS_INC);
+
+        assertEquals(1.25, service.computeCumulativeGpa("S010"), 0.001);
+
+        // Soft-delete / archive toggle
+        assertEquals("ARCHIVED", service.toggleStudentArchive("S010"));
+        assertEquals("ACTIVE", service.toggleStudentArchive("S010"));
+
+        // YouTube-style fuzzy search
+        assertTrue(com.srs.util.SearchUtil.matchesFuzzy("jldb", "John Lei De Borja"));
+        assertTrue(com.srs.util.SearchUtil.matchesFuzzy("S10", "S010"));
+        assertFalse(com.srs.util.SearchUtil.matchesFuzzy("xyz", "John Lei De Borja"));
+    }
 }

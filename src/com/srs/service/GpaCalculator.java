@@ -41,11 +41,43 @@ public class GpaCalculator {
 
     /**
      * Computes credit-weighted cumulative GWA across all graded enrollments.
+     * Applies best-grade retake policy: if a course is retaken across semesters,
+     * only the best (lowest CHED grade point) attempt counts toward cumulative GWA.
+     * INC and DRP enrollments are excluded from GWA computation.
      */
     public double computeCumulativeGpa(List<Enrollment> enrollments) {
         if (enrollments == null || enrollments.isEmpty()) {
             return 0.0;
         }
+        java.util.Map<String, Enrollment> bestByCourse = new java.util.LinkedHashMap<>();
+        for (Enrollment enrollment : enrollments) {
+            if (!enrollment.hasGrade()) {
+                continue;
+            }
+            String code = enrollment.getCourse().getCourseCode();
+            Enrollment existing = bestByCourse.get(code);
+            // Inverted scale: lower CHED grade point is better (1.00 < 5.00)
+            if (existing == null || enrollment.getGradePoints() < existing.getGradePoints()) {
+                bestByCourse.put(code, enrollment);
+            }
+        }
+        return computeWeightedAverage(new java.util.ArrayList<>(bestByCourse.values()));
+    }
+
+    /**
+     * Computes credit-weighted GWA for a specific semester.
+     */
+    public double computeSemesterGpa(List<Enrollment> enrollments, String semester) {
+        if (enrollments == null || semester == null) {
+            return 0.0;
+        }
+        List<Enrollment> semesterEnrollments = enrollments.stream()
+                .filter(e -> semester.equalsIgnoreCase(e.getSemester()))
+                .toList();
+        return computeWeightedAverage(semesterEnrollments);
+    }
+
+    private double computeWeightedAverage(List<Enrollment> enrollments) {
         double totalWeightedPoints = 0.0;
         int totalCredits = 0;
 
@@ -60,19 +92,6 @@ public class GpaCalculator {
             return 0.0;
         }
         return Math.round((totalWeightedPoints / totalCredits) * 100.0) / 100.0;
-    }
-
-    /**
-     * Computes credit-weighted GWA for a specific semester.
-     */
-    public double computeSemesterGpa(List<Enrollment> enrollments, String semester) {
-        if (enrollments == null || semester == null) {
-            return 0.0;
-        }
-        List<Enrollment> semesterEnrollments = enrollments.stream()
-                .filter(e -> semester.equalsIgnoreCase(e.getSemester()))
-                .toList();
-        return computeCumulativeGpa(semesterEnrollments);
     }
 
     /**

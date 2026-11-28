@@ -124,8 +124,9 @@ public final class SimplePdfExporter {
 
                     String numericStr = e.hasGrade() ? String.format("%.2f", e.getNumericGrade()) : "N/A";
                     String chedStr = e.hasGrade() ? String.format("%.2f", e.getGradePoints()) : "N/A";
-                    String status = !e.hasGrade() ? "PENDING"
-                            : (e.isPassing(student.getPassingGrade()) ? "PASSED" : "FAILED");
+                    String status = !Enrollment.STATUS_REGULAR.equalsIgnoreCase(e.getGradeStatus())
+                            ? e.getGradeStatus()
+                            : (!e.hasGrade() ? "PENDING" : (e.isPassing(student.getPassingGrade()) ? "PASSED" : "FAILED"));
 
                     int textY = y - 13;
                     drawText(stream, "F2", 9, MARGIN + 8, textY, 0.059, 0.090, 0.165, e.getCourse().getCourseCode());

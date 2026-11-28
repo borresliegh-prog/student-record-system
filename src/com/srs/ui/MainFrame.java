@@ -8,6 +8,7 @@ import com.srs.model.Student;
 import com.srs.model.UndergraduateStudent;
 import com.srs.repository.DatabaseManager;
 import com.srs.service.StudentRecordService;
+import com.srs.util.SearchUtil;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -60,6 +61,7 @@ public class MainFrame extends JFrame {
     // Courses tab components
     private DefaultTableModel courseTableModel;
     private JTable courseTable;
+    private JTextField txtCourseSearch;
     private JTextField txtCourseCode;
     private JTextField txtCourseTitle;
     private int courseCreditsValue = 3;
@@ -266,26 +268,18 @@ public class MainFrame extends JFrame {
         kpiRow.add(createKpiCard("Total Enrollments", "Term class records", lblKpiEnrollments, Icons.Type.CLIPBOARD, new Color(124, 58, 237)));
         topStack.add(kpiRow, BorderLayout.NORTH);
 
-        // Search Card
+        // Search Card (Auto-filtering YouTube-style fuzzy search, no button needed)
         JPanel searchCard = Theme.createCard();
         searchCard.setLayout(new GridBagLayout());
         GridBagConstraints sgbc = new GridBagConstraints();
         sgbc.insets = new Insets(0, 6, 0, 6);
         sgbc.fill = GridBagConstraints.HORIZONTAL;
-        txtStudentSearch = Theme.createTextField(24);
-        txtStudentSearch.setToolTipText("Filter students by ID, full name, or degree program");
-        JButton btnSearch = Theme.createButton("Filter", Icons.of(Icons.Type.SEARCH, 14, Color.WHITE),
-                Theme.PRIMARY_BTN, Theme.PRIMARY_HOVER);
-        JButton btnClearSearch = Theme.createButton("Show All", Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
-        btnSearch.addActionListener(e -> refreshStudentTable(txtStudentSearch.getText().trim()));
-        btnClearSearch.addActionListener(e -> {
-            txtStudentSearch.setText("");
-            refreshStudentTable("");
-        });
-        sgbc.gridx = 0; sgbc.weightx = 0; searchCard.add(Theme.createFieldLabel("Search Student:"), sgbc);
-        sgbc.gridx = 1; sgbc.weightx = 1.0; searchCard.add(txtStudentSearch, sgbc);
-        sgbc.gridx = 2; sgbc.weightx = 0; searchCard.add(btnSearch, sgbc);
-        sgbc.gridx = 3; sgbc.weightx = 0; searchCard.add(btnClearSearch, sgbc);
+        txtStudentSearch = Theme.createTextField(28);
+        txtStudentSearch.setToolTipText("Instant search: type any letters from ID, name, or program");
+        attachLiveFilter(txtStudentSearch, () -> refreshStudentTable(txtStudentSearch.getText()));
+        sgbc.gridx = 0; sgbc.weightx = 0; searchCard.add(new JLabel(Icons.of(Icons.Type.SEARCH, 16, Theme.textMuted())), sgbc);
+        sgbc.gridx = 1; sgbc.weightx = 0; searchCard.add(Theme.createFieldLabel("Instant Search:"), sgbc);
+        sgbc.gridx = 2; sgbc.weightx = 1.0; searchCard.add(txtStudentSearch, sgbc);
         topStack.add(searchCard, BorderLayout.SOUTH);
         panel.add(topStack, BorderLayout.NORTH);
 
@@ -293,7 +287,7 @@ public class MainFrame extends JFrame {
         JPanel tableCard = Theme.createCard();
         tableCard.setLayout(new BorderLayout());
         studentTableModel = new DefaultTableModel(
-                new String[]{"Student ID", "Full Name", "Email", "Program", "Year", "Level"}, 0) {
+                new String[]{"Student ID", "Full Name", "Email", "Program", "Year", "Level", "Status"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -359,17 +353,20 @@ public class MainFrame extends JFrame {
                 Theme.PRIMARY_BTN, Theme.PRIMARY_HOVER);
         JButton btnUpdate = Theme.createButton("Update Selected", Icons.of(Icons.Type.EDIT, 14, Color.WHITE),
                 Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
+        JButton btnArchive = Theme.createButton("Archive / Restore", Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
         JButton btnDelete = Theme.createButton("Delete Selected", Icons.of(Icons.Type.TRASH, 14, Color.WHITE),
                 Theme.DANGER_BTN, Theme.DANGER_HOVER);
         JButton btnClear = Theme.createButton("Clear Form", Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
 
         btnAdd.addActionListener(e -> handleAddStudent());
         btnUpdate.addActionListener(e -> handleUpdateStudent());
+        btnArchive.addActionListener(e -> handleToggleArchiveStudent());
         btnDelete.addActionListener(e -> handleDeleteStudent());
         btnClear.addActionListener(e -> clearStudentForm());
 
         btnPanel.add(btnAdd);
         btnPanel.add(btnUpdate);
+        btnPanel.add(btnArchive);
         btnPanel.add(btnDelete);
         btnPanel.add(btnClear);
 
@@ -382,6 +379,19 @@ public class MainFrame extends JFrame {
     private JPanel createCoursesPanel() {
         JPanel panel = new JPanel(new BorderLayout(0, 14));
         panel.setOpaque(false);
+
+        JPanel searchCard = Theme.createCard();
+        searchCard.setLayout(new GridBagLayout());
+        GridBagConstraints cgbc = new GridBagConstraints();
+        cgbc.insets = new Insets(0, 6, 0, 6);
+        cgbc.fill = GridBagConstraints.HORIZONTAL;
+        txtCourseSearch = Theme.createTextField(28);
+        txtCourseSearch.setToolTipText("Instant search: type any letters from course code or title");
+        attachLiveFilter(txtCourseSearch, () -> refreshCourseTable(txtCourseSearch.getText()));
+        cgbc.gridx = 0; cgbc.weightx = 0; searchCard.add(new JLabel(Icons.of(Icons.Type.SEARCH, 16, Theme.textMuted())), cgbc);
+        cgbc.gridx = 1; cgbc.weightx = 0; searchCard.add(Theme.createFieldLabel("Instant Course Search:"), cgbc);
+        cgbc.gridx = 2; cgbc.weightx = 1.0; searchCard.add(txtCourseSearch, cgbc);
+        panel.add(searchCard, BorderLayout.NORTH);
 
         JPanel tableCard = Theme.createCard();
         tableCard.setLayout(new BorderLayout());
@@ -523,25 +533,21 @@ public class MainFrame extends JFrame {
         gbc.gridx = 6; gbc.weightx = 0; enrollCard.add(btnEnroll, gbc);
         panel.add(enrollCard, BorderLayout.NORTH);
 
-        // Center Table Card (with filter bar)
+        // Center Table Card (with instant fuzzy filter bar — no button needed)
         JPanel tableCard = Theme.createCard();
         tableCard.setLayout(new BorderLayout(0, 10));
 
-        JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JPanel filterBar = new JPanel(new GridBagLayout());
         filterBar.setOpaque(false);
-        txtEnrollmentSearch = Theme.createTextField(22);
-        JButton btnFilterEnroll = Theme.createButton("Filter", Icons.of(Icons.Type.SEARCH, 14, Color.WHITE),
-                Theme.PRIMARY_BTN, Theme.PRIMARY_HOVER);
-        JButton btnClearEnroll = Theme.createButton("Show All", Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
-        btnFilterEnroll.addActionListener(e -> refreshEnrollmentTable(txtEnrollmentSearch.getText().trim()));
-        btnClearEnroll.addActionListener(e -> {
-            txtEnrollmentSearch.setText("");
-            refreshEnrollmentTable("");
-        });
-        filterBar.add(Theme.createFieldLabel("Filter Enrollments (Student / Course / Semester):"));
-        filterBar.add(txtEnrollmentSearch);
-        filterBar.add(btnFilterEnroll);
-        filterBar.add(btnClearEnroll);
+        GridBagConstraints egbc = new GridBagConstraints();
+        egbc.insets = new Insets(0, 6, 0, 6);
+        egbc.fill = GridBagConstraints.HORIZONTAL;
+        txtEnrollmentSearch = Theme.createTextField(24);
+        txtEnrollmentSearch.setToolTipText("Instant search: type any letters from student, course, or semester");
+        attachLiveFilter(txtEnrollmentSearch, () -> refreshEnrollmentTable(txtEnrollmentSearch.getText()));
+        egbc.gridx = 0; egbc.weightx = 0; filterBar.add(new JLabel(Icons.of(Icons.Type.SEARCH, 16, Theme.textMuted())), egbc);
+        egbc.gridx = 1; egbc.weightx = 0; filterBar.add(Theme.createFieldLabel("Instant Filter (Student / Course / Semester):"), egbc);
+        egbc.gridx = 2; egbc.weightx = 1.0; filterBar.add(txtEnrollmentSearch, egbc);
         tableCard.add(filterBar, BorderLayout.NORTH);
 
         enrollmentTableModel = new DefaultTableModel(
@@ -559,19 +565,25 @@ public class MainFrame extends JFrame {
 
         // Bottom Grade Entry Card
         JPanel gradeCard = Theme.createCard();
-        gradeCard.setLayout(new FlowLayout(FlowLayout.RIGHT, 10, 2));
-        txtNumericGrade = Theme.createTextField(10);
+        gradeCard.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        txtNumericGrade = Theme.createTextField(8);
         txtNumericGrade.setToolTipText("Enter 0 to 100; automatically converts to 1.00-5.00 scale");
         JButton btnRecordGrade = Theme.createButton("Save Grade (0-100)", Icons.of(Icons.Type.EDIT, 14, Color.WHITE),
                 Theme.SUCCESS_BTN, Theme.SUCCESS_HOVER);
+        JButton btnMarkInc = Theme.createButton("Mark INC", Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
+        JButton btnMarkDrp = Theme.createButton("Mark DRP", Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
         JButton btnDropEnrollment = Theme.createButton("Drop Selected", Icons.of(Icons.Type.TRASH, 14, Color.WHITE),
                 Theme.DANGER_BTN, Theme.DANGER_HOVER);
         btnRecordGrade.addActionListener(e -> handleRecordGrade());
+        btnMarkInc.addActionListener(e -> handleMarkStatus(Enrollment.STATUS_INC));
+        btnMarkDrp.addActionListener(e -> handleMarkStatus(Enrollment.STATUS_DRP));
         btnDropEnrollment.addActionListener(e -> handleDropEnrollment());
 
-        gradeCard.add(Theme.createFieldLabel("Selected Row Numeric Grade (0-100):"));
+        gradeCard.add(Theme.createFieldLabel("Grade (0-100):"));
         gradeCard.add(txtNumericGrade);
         gradeCard.add(btnRecordGrade);
+        gradeCard.add(btnMarkInc);
+        gradeCard.add(btnMarkDrp);
         gradeCard.add(btnDropEnrollment);
         panel.add(gradeCard, BorderLayout.SOUTH);
         return panel;
@@ -841,6 +853,22 @@ public class MainFrame extends JFrame {
         }
     }
 
+    private void handleToggleArchiveStudent() {
+        int row = studentTable.getSelectedRow();
+        if (row < 0) {
+            showError("Please select a student row to archive or restore.");
+            return;
+        }
+        String studentId = (String) studentTableModel.getValueAt(row, 0);
+        try {
+            String nextStatus = service.toggleStudentArchive(studentId);
+            refreshAllData();
+            showInfo("Student " + studentId + " is now " + nextStatus + ".");
+        } catch (StudentRecordException ex) {
+            showError(ex.getMessage());
+        }
+    }
+
     private void handleAddCourse() {
         try {
             String code = txtCourseCode.getText().trim().toUpperCase();
@@ -943,6 +971,22 @@ public class MainFrame extends JFrame {
         }
     }
 
+    private void handleMarkStatus(String status) {
+        int row = enrollmentTable.getSelectedRow();
+        if (row < 0 || row >= displayedEnrollmentIds.size()) {
+            showError("Please select an enrollment row first.");
+            return;
+        }
+        int enrollmentId = displayedEnrollmentIds.get(row);
+        try {
+            service.markGradeStatus(enrollmentId, status);
+            refreshAllData();
+            showInfo("Enrollment marked as " + status + " (excluded from GWA).");
+        } catch (StudentRecordException ex) {
+            showError(ex.getMessage());
+        }
+    }
+
     private void handleDropEnrollment() {
         int row = enrollmentTable.getSelectedRow();
         if (row < 0 || row >= displayedEnrollmentIds.size()) {
@@ -1036,11 +1080,19 @@ public class MainFrame extends JFrame {
     }
 
     private void refreshAllData() {
-        refreshStudentTable(txtStudentSearch != null ? txtStudentSearch.getText().trim() : "");
-        refreshCourseTable();
-        refreshEnrollmentTable(txtEnrollmentSearch != null ? txtEnrollmentSearch.getText().trim() : "");
+        refreshStudentTable(txtStudentSearch != null ? txtStudentSearch.getText() : "");
+        refreshCourseTable(txtCourseSearch != null ? txtCourseSearch.getText() : "");
+        refreshEnrollmentTable(txtEnrollmentSearch != null ? txtEnrollmentSearch.getText() : "");
         refreshCombos();
         refreshKpis();
+    }
+
+    private void attachLiveFilter(JTextField field, Runnable onChange) {
+        field.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { onChange.run(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { onChange.run(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { onChange.run(); }
+        });
     }
 
     private void refreshKpis() {
@@ -1057,16 +1109,11 @@ public class MainFrame extends JFrame {
     private void refreshStudentTable(String filter) {
         try {
             studentTableModel.setRowCount(0);
-            String query = filter == null ? "" : filter.toLowerCase();
             for (Student s : service.getAllStudents()) {
-                boolean matches = query.isEmpty()
-                        || s.getStudentId().toLowerCase().contains(query)
-                        || s.getFullName().toLowerCase().contains(query)
-                        || s.getProgram().toLowerCase().contains(query);
-                if (matches) {
+                if (SearchUtil.matchesFuzzy(filter, s.getStudentId(), s.getFullName(), s.getProgram(), s.getStatus())) {
                     studentTableModel.addRow(new Object[]{
                             s.getStudentId(), s.getFullName(), s.getEmail(),
-                            s.getProgram(), s.getYearLevel(), s.getStudentType()
+                            s.getProgram(), s.getYearLevel(), s.getStudentType(), s.getStatus()
                     });
                 }
             }
@@ -1075,11 +1122,13 @@ public class MainFrame extends JFrame {
         }
     }
 
-    private void refreshCourseTable() {
+    private void refreshCourseTable(String filter) {
         try {
             courseTableModel.setRowCount(0);
             for (Course c : service.getAllCourses()) {
-                courseTableModel.addRow(new Object[]{c.getCourseCode(), c.getTitle(), c.getCredits()});
+                if (SearchUtil.matchesFuzzy(filter, c.getCourseCode(), c.getTitle())) {
+                    courseTableModel.addRow(new Object[]{c.getCourseCode(), c.getTitle(), c.getCredits()});
+                }
             }
         } catch (StudentRecordException ex) {
             showError(ex.getMessage());
@@ -1096,16 +1145,10 @@ public class MainFrame extends JFrame {
                 studentNames.put(s.getStudentId(), s.getFullName());
             }
 
-            String query = filter == null ? "" : filter.toLowerCase();
             for (Enrollment e : service.getAllEnrollments()) {
                 String fullName = studentNames.getOrDefault(e.getStudentId(), "");
-                boolean matches = query.isEmpty()
-                        || e.getStudentId().toLowerCase().contains(query)
-                        || fullName.toLowerCase().contains(query)
-                        || e.getCourse().getCourseCode().toLowerCase().contains(query)
-                        || e.getCourse().getTitle().toLowerCase().contains(query)
-                        || e.getSemester().toLowerCase().contains(query);
-                if (matches) {
+                if (SearchUtil.matchesFuzzy(filter, e.getStudentId(), fullName,
+                        e.getCourse().getCourseCode(), e.getCourse().getTitle(), e.getSemester(), e.getLetterGrade())) {
                     displayedEnrollmentIds.add(e.getEnrollmentId());
                     enrollmentTableModel.addRow(new Object[]{
                             e.getStudentId(),
@@ -1145,10 +1188,10 @@ public class MainFrame extends JFrame {
     }
 
     private void filterTranscriptStudents() {
-        String q = txtTranscriptSearch == null ? "" : txtTranscriptSearch.getText().trim().toLowerCase();
+        String q = txtTranscriptSearch == null ? "" : txtTranscriptSearch.getText();
         DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
         for (String item : allStudentLabels) {
-            if (q.isEmpty() || item.toLowerCase().contains(q)) {
+            if (SearchUtil.matchesFuzzy(q, item)) {
                 model.addElement(item);
             }
         }
@@ -1180,16 +1223,15 @@ public class MainFrame extends JFrame {
     }
 
     private void filterComboBox(JComboBox<String> combo, List<String> backingList, String query) {
-        String q = query == null ? "" : query.trim().toLowerCase();
         DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
         for (String item : backingList) {
-            if (q.isEmpty() || item.toLowerCase().contains(q)) {
+            if (SearchUtil.matchesFuzzy(query, item)) {
                 model.addElement(item);
             }
         }
         combo.setModel(model);
         combo.getEditor().setItem(query);
-        if (model.getSize() > 0 && !q.isEmpty()) {
+        if (model.getSize() > 0 && query != null && !query.trim().isEmpty()) {
             combo.showPopup();
         } else {
             combo.hidePopup();
@@ -1222,46 +1264,103 @@ public class MainFrame extends JFrame {
     }
 
     private void showError(String msg) {
-        showToast("Notice", msg, true);
+        showToast("Invalid / Notice", msg, true);
     }
 
     /**
-     * Smooth animated slide-up / hover-pausable liquid-glass toast popup.
+     * Interactive animated toast notification with animated vector Check/X badge,
+     * slide-up motion, shrinking progress bar, hover-pause, and close button.
      */
     private void showToast(String title, String message, boolean isError) {
         JWindow toast = new JWindow(this);
         toast.setBackground(new Color(0, 0, 0, 0));
 
         Color accent = isError ? Theme.DANGER_BTN : Theme.SUCCESS_BTN;
-        JPanel card = new JPanel(new BorderLayout(10, 4)) {
+        final float[] iconAnim = {0f};
+        final float[] lifeProgress = {1f};
+
+        JPanel card = new JPanel(new BorderLayout(12, 0)) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Theme.isDarkMode() ? new Color(17, 24, 39, 242) : new Color(15, 23, 42, 238));
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
-                g2.setColor(accent);
-                g2.fillRoundRect(0, 0, 6, getHeight() - 1, 6, 6);
-                g2.setColor(new Color(255, 255, 255, 45));
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+                int w = getWidth();
+                int h = getHeight();
+                g2.setColor(Theme.isDarkMode() ? new Color(17, 24, 39, 246) : new Color(15, 23, 42, 242));
+                g2.fillRoundRect(0, 0, w - 1, h - 1, 14, 14);
+
+                // Subtle glass rim
+                g2.setColor(new Color(255, 255, 255, 42));
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 14, 14);
+
+                // Bottom animated countdown progress bar
+                g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 220));
+                int barW = Math.max(0, Math.round((w - 16) * lifeProgress[0]));
+                g2.fillRoundRect(8, h - 5, barW, 3, 3, 3);
                 g2.dispose();
             }
         };
         card.setOpaque(false);
-        card.setBorder(new EmptyBorder(12, 16, 12, 18));
+        card.setBorder(new EmptyBorder(12, 14, 14, 14));
+
+        // Animated Checkmark / Cross circle badge
+        JPanel iconBadge = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int s = 32;
+                float scale = 0.6f + (0.4f * iconAnim[0]);
+                int cx = getWidth() / 2;
+                int cy = getHeight() / 2;
+                int r = Math.round((s / 2f) * scale);
+                g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 48));
+                g2.fillOval(cx - r, cy - r, r * 2, r * 2);
+                g2.setColor(accent);
+                g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                if (isError) {
+                    int d = Math.round(5 * iconAnim[0]);
+                    g2.drawLine(cx - d, cy - d, cx + d, cy + d);
+                    g2.drawLine(cx + d, cy - d, cx - d, cy + d);
+                } else {
+                    float p = iconAnim[0];
+                    if (p > 0.1f) {
+                        g2.drawLine(cx - 6, cy, cx - 1, cy + 5);
+                        if (p > 0.5f) {
+                            g2.drawLine(cx - 1, cy + 5, cx + 7, cy - 5);
+                        }
+                    }
+                }
+                g2.dispose();
+            }
+        };
+        iconBadge.setOpaque(false);
+        iconBadge.setPreferredSize(new Dimension(36, 36));
 
         JLabel lblTitle = new JLabel(title);
         lblTitle.setFont(Theme.FONT_SEMIBOLD);
         lblTitle.setForeground(isError ? new Color(252, 165, 165) : new Color(110, 231, 183));
 
-        JLabel lblMsg = new JLabel("<html><body style='width:270px;color:#F8FAFC;'>" + message + "</body></html>");
+        JLabel lblMsg = new JLabel("<html><body style='width:240px;color:#F8FAFC;'>" + message + "</body></html>");
         lblMsg.setFont(Theme.FONT_SUBTITLE);
 
         JPanel textCol = new JPanel(new GridLayout(2, 1, 0, 2));
         textCol.setOpaque(false);
         textCol.add(lblTitle);
         textCol.add(lblMsg);
+
+        JLabel btnClose = new JLabel("×");
+        btnClose.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        btnClose.setForeground(new Color(148, 163, 184));
+        btnClose.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnClose.setVerticalAlignment(SwingConstants.TOP);
+        btnClose.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) { toast.dispose(); }
+        });
+
+        card.add(iconBadge, BorderLayout.WEST);
         card.add(textCol, BorderLayout.CENTER);
+        card.add(btnClose, BorderLayout.EAST);
 
         toast.setContentPane(card);
         toast.pack();
@@ -1269,30 +1368,36 @@ public class MainFrame extends JFrame {
         Point loc = getLocationOnScreen();
         int targetX = loc.x + getWidth() - toast.getWidth() - 26;
         int targetY = loc.y + getHeight() - toast.getHeight() - 28;
-        int startY = targetY + 24;
+        int startY = targetY + 28;
         toast.setLocation(targetX, startY);
         toast.setVisible(true);
 
         final int[] curY = {startY};
-        Timer slideIn = new Timer(15, null);
-        slideIn.addActionListener(e -> {
+        final boolean[] paused = {false};
+        Timer animTimer = new Timer(20, null);
+        animTimer.addActionListener(e -> {
             if (curY[0] > targetY) {
                 curY[0] = Math.max(targetY, curY[0] - 4);
                 toast.setLocation(targetX, curY[0]);
-            } else {
-                slideIn.stop();
+            }
+            if (iconAnim[0] < 1f) {
+                iconAnim[0] = Math.min(1f, iconAnim[0] + 0.12f);
+                iconBadge.repaint();
+            }
+            if (!paused[0]) {
+                lifeProgress[0] -= 0.006f;
+                card.repaint();
+                if (lifeProgress[0] <= 0f) {
+                    animTimer.stop();
+                    toast.dispose();
+                }
             }
         });
-        slideIn.start();
-
-        Timer autoClose = new Timer(3200, e -> toast.dispose());
-        autoClose.setRepeats(false);
         card.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseEntered(java.awt.event.MouseEvent e) { autoClose.stop(); }
-            @Override public void mouseExited(java.awt.event.MouseEvent e) { autoClose.restart(); }
-            @Override public void mouseClicked(java.awt.event.MouseEvent e) { toast.dispose(); }
+            @Override public void mouseEntered(java.awt.event.MouseEvent e) { paused[0] = true; }
+            @Override public void mouseExited(java.awt.event.MouseEvent e) { paused[0] = false; }
         });
-        autoClose.start();
+        animTimer.start();
     }
 
     /**

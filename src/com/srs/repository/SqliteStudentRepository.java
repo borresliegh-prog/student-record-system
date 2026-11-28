@@ -25,7 +25,7 @@ public class SqliteStudentRepository implements Repository<Student, String> {
 
     @Override
     public void save(Student student) throws DataPersistenceException {
-        String sql = "INSERT INTO students (student_id, full_name, email, program, year_level, student_type) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO students (student_id, full_name, email, program, year_level, student_type, status) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = dbManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, student.getStudentId());
@@ -34,6 +34,7 @@ public class SqliteStudentRepository implements Repository<Student, String> {
             ps.setString(4, student.getProgram());
             ps.setInt(5, student.getYearLevel());
             ps.setString(6, student.getStudentType());
+            ps.setString(7, student.getStatus());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DataPersistenceException("Failed to save student " + student.getStudentId() + ": " + e.getMessage(), e);
@@ -42,7 +43,7 @@ public class SqliteStudentRepository implements Repository<Student, String> {
 
     @Override
     public void update(Student student) throws DataPersistenceException {
-        String sql = "UPDATE students SET full_name = ?, email = ?, program = ?, year_level = ?, student_type = ? WHERE student_id = ?";
+        String sql = "UPDATE students SET full_name = ?, email = ?, program = ?, year_level = ?, student_type = ?, status = ? WHERE student_id = ?";
         try (Connection conn = dbManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, student.getFullName());
@@ -50,7 +51,8 @@ public class SqliteStudentRepository implements Repository<Student, String> {
             ps.setString(3, student.getProgram());
             ps.setInt(4, student.getYearLevel());
             ps.setString(5, student.getStudentType());
-            ps.setString(6, student.getStudentId());
+            ps.setString(6, student.getStatus());
+            ps.setString(7, student.getStudentId());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DataPersistenceException("Failed to update student " + student.getStudentId() + ": " + e.getMessage(), e);
@@ -59,7 +61,7 @@ public class SqliteStudentRepository implements Repository<Student, String> {
 
     @Override
     public Optional<Student> findById(String studentId) throws DataPersistenceException {
-        String sql = "SELECT student_id, full_name, email, program, year_level, student_type FROM students WHERE student_id = ?";
+        String sql = "SELECT student_id, full_name, email, program, year_level, student_type, status FROM students WHERE student_id = ?";
         try (Connection conn = dbManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, studentId);
@@ -76,7 +78,7 @@ public class SqliteStudentRepository implements Repository<Student, String> {
 
     @Override
     public List<Student> findAll() throws DataPersistenceException {
-        String sql = "SELECT student_id, full_name, email, program, year_level, student_type FROM students ORDER BY student_id";
+        String sql = "SELECT student_id, full_name, email, program, year_level, student_type, status FROM students ORDER BY status, student_id";
         List<Student> students = new ArrayList<>();
         try (Connection conn = dbManager.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -109,10 +111,12 @@ public class SqliteStudentRepository implements Repository<Student, String> {
         String program = rs.getString("program");
         int yearLevel = rs.getInt("year_level");
         String type = rs.getString("student_type");
+        String status = rs.getString("status");
 
-        if (GraduateStudent.TYPE.equalsIgnoreCase(type)) {
-            return new GraduateStudent(id, name, email, program, yearLevel);
-        }
-        return new UndergraduateStudent(id, name, email, program, yearLevel);
+        Student student = GraduateStudent.TYPE.equalsIgnoreCase(type)
+                ? new GraduateStudent(id, name, email, program, yearLevel)
+                : new UndergraduateStudent(id, name, email, program, yearLevel);
+        student.setStatus(status);
+        return student;
     }
 }
