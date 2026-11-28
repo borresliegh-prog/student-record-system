@@ -145,29 +145,16 @@ public class MainFrame extends JFrame {
         titleBox.add(lblPageSubtitle);
         topBar.add(titleBox, BorderLayout.WEST);
 
-        // SaaS Top-Right Quick Actions (Academic Term Pill + Quick Dark Mode Toggle)
-        JPanel topActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        // SaaS Top-Right Term Pill (Dark mode toggle is inside Settings only)
+        JPanel topActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         topActions.setOpaque(false);
         JLabel termBadge = new JLabel("AY 2026-2027");
         termBadge.setFont(Theme.FONT_SEMIBOLD);
         termBadge.setForeground(Theme.isDarkMode() ? new Color(147, 197, 253) : new Color(30, 58, 138));
         termBadge.setOpaque(true);
         termBadge.setBackground(Theme.isDarkMode() ? new Color(30, 58, 138, 90) : new Color(219, 234, 254));
-        termBadge.setBorder(new EmptyBorder(6, 12, 6, 12));
-
-        Icons.Type quickIcon = Theme.isDarkMode() ? Icons.Type.SUN : Icons.Type.MOON;
-        JButton btnQuickTheme = Theme.createButton(
-                Theme.isDarkMode() ? "Light" : "Dark",
-                Icons.of(quickIcon, 14, Color.WHITE),
-                Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
-        btnQuickTheme.addActionListener(e -> {
-            Theme.setDarkMode(!Theme.isDarkMode());
-            Theme.init();
-            initUI(CARD_STUDENTS);
-            refreshAllData();
-        });
+        termBadge.setBorder(new EmptyBorder(6, 14, 6, 14));
         topActions.add(termBadge);
-        topActions.add(btnQuickTheme);
         topBar.add(topActions, BorderLayout.EAST);
 
         contentCards.setBorder(new EmptyBorder(18, 22, 18, 22));
@@ -274,9 +261,9 @@ public class MainFrame extends JFrame {
         lblKpiStudents = new JLabel("0");
         lblKpiCourses = new JLabel("0");
         lblKpiEnrollments = new JLabel("0");
-        kpiRow.add(createKpiCard("Total Students", lblKpiStudents, Icons.Type.USERS, new Color(37, 99, 235)));
-        kpiRow.add(createKpiCard("Active Courses", lblKpiCourses, Icons.Type.BOOK, new Color(5, 150, 105)));
-        kpiRow.add(createKpiCard("Total Enrollments", lblKpiEnrollments, Icons.Type.CLIPBOARD, new Color(124, 58, 237)));
+        kpiRow.add(createKpiCard("Total Students", "Registered profiles", lblKpiStudents, Icons.Type.USERS, new Color(37, 99, 235)));
+        kpiRow.add(createKpiCard("Active Courses", "Subject catalog", lblKpiCourses, Icons.Type.BOOK, new Color(5, 150, 105)));
+        kpiRow.add(createKpiCard("Total Enrollments", "Term class records", lblKpiEnrollments, Icons.Type.CLIPBOARD, new Color(124, 58, 237)));
         topStack.add(kpiRow, BorderLayout.NORTH);
 
         // Search Card
@@ -590,27 +577,43 @@ public class MainFrame extends JFrame {
         return panel;
     }
 
-    private JPanel createKpiCard(String title, JLabel valueLabel, Icons.Type iconType, Color accent) {
+    private JPanel createKpiCard(String title, String subtitle, JLabel valueLabel, Icons.Type iconType, Color accent) {
         JPanel card = Theme.createCard();
-        card.setLayout(new BorderLayout(12, 0));
+        card.setLayout(new BorderLayout(14, 0));
 
-        JLabel iconBox = new JLabel(Icons.of(iconType, 20, Color.WHITE), SwingConstants.CENTER);
-        iconBox.setOpaque(true);
-        iconBox.setBackground(accent);
-        iconBox.setPreferredSize(new Dimension(44, 44));
+        // Modern soft-tinted rounded squircle icon badge
+        JPanel iconBadge = new JPanel(new GridBagLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), Theme.isDarkMode() ? 45 : 26));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+                g2.dispose();
+            }
+        };
+        iconBadge.setOpaque(false);
+        iconBadge.setPreferredSize(new Dimension(48, 48));
+        iconBadge.add(new JLabel(Icons.of(iconType, 22, Theme.isDarkMode() ? accent.brighter() : accent)));
 
-        JPanel text = new JPanel(new GridLayout(2, 1, 0, 2));
+        JPanel text = new JPanel(new GridLayout(3, 1, 0, 1));
         text.setOpaque(false);
         JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(Theme.FONT_SUBTITLE);
+        lblTitle.setFont(Theme.FONT_SEMIBOLD);
         lblTitle.setForeground(Theme.textMuted());
 
         valueLabel.setFont(Theme.FONT_TITLE);
         valueLabel.setForeground(Theme.textPrimary());
+
+        JLabel lblSub = new JLabel(subtitle);
+        lblSub.setFont(new Font(Theme.FONT_REGULAR.getName(), Font.PLAIN, 11));
+        lblSub.setForeground(Theme.textMuted());
+
         text.add(lblTitle);
         text.add(valueLabel);
+        text.add(lblSub);
 
-        card.add(iconBox, BorderLayout.WEST);
+        card.add(iconBadge, BorderLayout.WEST);
         card.add(text, BorderLayout.CENTER);
         return card;
     }

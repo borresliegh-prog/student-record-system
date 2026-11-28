@@ -129,6 +129,10 @@ public final class Theme {
         }
         UIManager.put("Label.foreground", textPrimary());
         UIManager.put("Panel.background", pageBg());
+        UIManager.put("ComboBox.background", inputBg());
+        UIManager.put("ComboBox.foreground", textPrimary());
+        UIManager.put("ComboBox.selectionBackground", PRIMARY_BTN);
+        UIManager.put("ComboBox.selectionForeground", Color.WHITE);
         UIManager.put("OptionPane.background", cardBg());
         UIManager.put("OptionPane.messageForeground", textPrimary());
         UIManager.put("ScrollPane.background", cardBg());
@@ -213,6 +217,24 @@ public final class Theme {
         combo.setBorder(new LineBorder(inputBorder(), 1, true));
         combo.setPreferredSize(new Dimension(Math.max(120, combo.getPreferredSize().width), 34));
         combo.setUI(new BasicComboBoxUI() {
+            @Override
+            public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean hasFocus) {
+                g.setColor(inputBg());
+                g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+            }
+
+            @Override
+            public void paintCurrentValue(Graphics g, Rectangle bounds, boolean hasFocus) {
+                ListCellRenderer<Object> renderer = comboBox.getRenderer();
+                Component c = renderer.getListCellRendererComponent(
+                        listBox, comboBox.getSelectedItem(), -1, false, false);
+                c.setFont(comboBox.getFont());
+                c.setForeground(textPrimary());
+                c.setBackground(inputBg());
+                boolean shouldValidate = c instanceof JPanel;
+                currentValuePane.paintComponent(g, c, comboBox, bounds.x, bounds.y, bounds.width, bounds.height, shouldValidate);
+            }
+
             @Override
             protected JButton createArrowButton() {
                 JButton arrow = new JButton() {
