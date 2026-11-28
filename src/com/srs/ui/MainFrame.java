@@ -46,6 +46,7 @@ public class MainFrame extends JFrame {
     private JLabel lblKpiStudents;
     private JLabel lblKpiCourses;
     private JLabel lblKpiEnrollments;
+    private JWindow activeToast;
 
     // Students tab components
     private DefaultTableModel studentTableModel;
@@ -1268,16 +1269,21 @@ public class MainFrame extends JFrame {
     }
 
     /**
-     * Interactive animated toast notification with animated vector Check/X badge,
-     * slide-up motion, shrinking progress bar, hover-pause, and close button.
+     * Snappy, interactive animated toast notification (~1.6s) with hover glow/pause,
+     * animated Check/X badge, shrinking progress bar, and single-toast replacement.
      */
     private void showToast(String title, String message, boolean isError) {
+        if (activeToast != null) {
+            activeToast.dispose();
+        }
         JWindow toast = new JWindow(this);
+        activeToast = toast;
         toast.setBackground(new Color(0, 0, 0, 0));
 
         Color accent = isError ? Theme.DANGER_BTN : Theme.SUCCESS_BTN;
         final float[] iconAnim = {0f};
         final float[] lifeProgress = {1f};
+        final boolean[] hovered = {false};
 
         JPanel card = new JPanel(new BorderLayout(12, 0)) {
             @Override
@@ -1289,28 +1295,29 @@ public class MainFrame extends JFrame {
                 g2.setColor(Theme.isDarkMode() ? new Color(17, 24, 39, 246) : new Color(15, 23, 42, 242));
                 g2.fillRoundRect(0, 0, w - 1, h - 1, 14, 14);
 
-                // Subtle glass rim
-                g2.setColor(new Color(255, 255, 255, 42));
+                // Interactive hover glow border
+                g2.setColor(hovered[0] ? accent : new Color(255, 255, 255, 45));
                 g2.drawRoundRect(0, 0, w - 1, h - 1, 14, 14);
 
-                // Bottom animated countdown progress bar
-                g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 220));
+                // Bottom shrinking progress bar
+                g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 230));
                 int barW = Math.max(0, Math.round((w - 16) * lifeProgress[0]));
                 g2.fillRoundRect(8, h - 5, barW, 3, 3, 3);
                 g2.dispose();
             }
         };
         card.setOpaque(false);
-        card.setBorder(new EmptyBorder(12, 14, 14, 14));
+        card.setBorder(new EmptyBorder(10, 14, 13, 14));
+        card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        card.setToolTipText("Click to dismiss (hover to pause)");
 
-        // Animated Checkmark / Cross circle badge
         JPanel iconBadge = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int s = 32;
-                float scale = 0.6f + (0.4f * iconAnim[0]);
+                int s = 30;
+                float scale = 0.7f + (0.3f * iconAnim[0]);
                 int cx = getWidth() / 2;
                 int cy = getHeight() / 2;
                 int r = Math.round((s / 2f) * scale);
@@ -1325,9 +1332,9 @@ public class MainFrame extends JFrame {
                 } else {
                     float p = iconAnim[0];
                     if (p > 0.1f) {
-                        g2.drawLine(cx - 6, cy, cx - 1, cy + 5);
-                        if (p > 0.5f) {
-                            g2.drawLine(cx - 1, cy + 5, cx + 7, cy - 5);
+                        g2.drawLine(cx - 5, cy, cx - 1, cy + 4);
+                        if (p > 0.45f) {
+                            g2.drawLine(cx - 1, cy + 4, cx + 6, cy - 5);
                         }
                     }
                 }
@@ -1335,16 +1342,16 @@ public class MainFrame extends JFrame {
             }
         };
         iconBadge.setOpaque(false);
-        iconBadge.setPreferredSize(new Dimension(36, 36));
+        iconBadge.setPreferredSize(new Dimension(34, 34));
 
         JLabel lblTitle = new JLabel(title);
         lblTitle.setFont(Theme.FONT_SEMIBOLD);
         lblTitle.setForeground(isError ? new Color(252, 165, 165) : new Color(110, 231, 183));
 
-        JLabel lblMsg = new JLabel("<html><body style='width:240px;color:#F8FAFC;'>" + message + "</body></html>");
+        JLabel lblMsg = new JLabel("<html><body style='width:235px;color:#F8FAFC;'>" + message + "</body></html>");
         lblMsg.setFont(Theme.FONT_SUBTITLE);
 
-        JPanel textCol = new JPanel(new GridLayout(2, 1, 0, 2));
+        JPanel textCol = new JPanel(new GridLayout(2, 1, 0, 1));
         textCol.setOpaque(false);
         textCol.add(lblTitle);
         textCol.add(lblMsg);
@@ -1352,11 +1359,7 @@ public class MainFrame extends JFrame {
         JLabel btnClose = new JLabel("×");
         btnClose.setFont(new Font("Segoe UI", Font.BOLD, 16));
         btnClose.setForeground(new Color(148, 163, 184));
-        btnClose.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnClose.setVerticalAlignment(SwingConstants.TOP);
-        btnClose.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseClicked(java.awt.event.MouseEvent e) { toast.dispose(); }
-        });
 
         card.add(iconBadge, BorderLayout.WEST);
         card.add(textCol, BorderLayout.CENTER);
@@ -1368,24 +1371,23 @@ public class MainFrame extends JFrame {
         Point loc = getLocationOnScreen();
         int targetX = loc.x + getWidth() - toast.getWidth() - 26;
         int targetY = loc.y + getHeight() - toast.getHeight() - 28;
-        int startY = targetY + 28;
+        int startY = targetY + 20;
         toast.setLocation(targetX, startY);
         toast.setVisible(true);
 
         final int[] curY = {startY};
-        final boolean[] paused = {false};
-        Timer animTimer = new Timer(20, null);
+        Timer animTimer = new Timer(16, null);
         animTimer.addActionListener(e -> {
             if (curY[0] > targetY) {
-                curY[0] = Math.max(targetY, curY[0] - 4);
+                curY[0] = Math.max(targetY, curY[0] - 7);
                 toast.setLocation(targetX, curY[0]);
             }
             if (iconAnim[0] < 1f) {
-                iconAnim[0] = Math.min(1f, iconAnim[0] + 0.12f);
+                iconAnim[0] = Math.min(1f, iconAnim[0] + 0.22f);
                 iconBadge.repaint();
             }
-            if (!paused[0]) {
-                lifeProgress[0] -= 0.006f;
+            if (!hovered[0]) {
+                lifeProgress[0] -= 0.011f;
                 card.repaint();
                 if (lifeProgress[0] <= 0f) {
                     animTimer.stop();
@@ -1394,8 +1396,25 @@ public class MainFrame extends JFrame {
             }
         });
         card.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseEntered(java.awt.event.MouseEvent e) { paused[0] = true; }
-            @Override public void mouseExited(java.awt.event.MouseEvent e) { paused[0] = false; }
+            @Override
+            public void mouseEntered(java.awt.event.MouseEvent e) {
+                hovered[0] = true;
+                btnClose.setForeground(Color.WHITE);
+                card.repaint();
+            }
+
+            @Override
+            public void mouseExited(java.awt.event.MouseEvent e) {
+                hovered[0] = false;
+                btnClose.setForeground(new Color(148, 163, 184));
+                card.repaint();
+            }
+
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                animTimer.stop();
+                toast.dispose();
+            }
         });
         animTimer.start();
     }
