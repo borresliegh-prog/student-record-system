@@ -12,19 +12,20 @@ import javax.swing.table.JTableHeader;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Path2D;
 import java.io.File;
 import java.util.Enumeration;
 
 /**
- * Centralized University Portal UI Theme with bundled Poppins fonts,
- * smooth anti-aliasing, Framer-style hover animations, styled dropdowns,
- * and Light/Dark mode support.
+ * Modern SaaS / Tailwind-shadcn inspired Swing UI theme with liquid glass cards,
+ * bundled Poppins fonts, vector dropdown arrows, Framer-style hover animations,
+ * and full Light / Dark mode support.
  */
 public final class Theme {
     private static boolean darkMode = false;
 
     public static final Color SIDEBAR_BG = new Color(15, 23, 42);
-    public static final Color SIDEBAR_ACTIVE = new Color(30, 58, 138);
+    public static final Color SIDEBAR_ACTIVE = new Color(37, 99, 235);
     public static final Color SIDEBAR_HOVER = new Color(30, 41, 59);
 
     public static final Color PRIMARY_BTN = new Color(37, 99, 235);
@@ -55,11 +56,23 @@ public final class Theme {
     }
 
     public static Color pageBg() {
-        return darkMode ? new Color(11, 17, 32) : new Color(241, 245, 249);
+        return darkMode ? new Color(9, 13, 22) : new Color(241, 245, 249);
+    }
+
+    public static Color pageBgAccent() {
+        return darkMode ? new Color(17, 24, 39) : new Color(224, 231, 255);
     }
 
     public static Color cardBg() {
         return darkMode ? new Color(17, 24, 39) : Color.WHITE;
+    }
+
+    public static Color glassTopBg() {
+        return darkMode ? new Color(30, 41, 59, 215) : new Color(255, 255, 255, 230);
+    }
+
+    public static Color glassBottomBg() {
+        return darkMode ? new Color(15, 23, 42, 235) : new Color(248, 250, 252, 220);
     }
 
     public static Color topBarBg() {
@@ -67,11 +80,11 @@ public final class Theme {
     }
 
     public static Color borderColor() {
-        return darkMode ? new Color(30, 41, 59) : new Color(226, 232, 240);
+        return darkMode ? new Color(51, 65, 85) : new Color(226, 232, 240);
     }
 
     public static Color inputBorder() {
-        return darkMode ? new Color(51, 65, 85) : new Color(203, 213, 225);
+        return darkMode ? new Color(71, 85, 105) : new Color(203, 213, 225);
     }
 
     public static Color inputBg() {
@@ -114,8 +127,20 @@ public final class Theme {
                 UIManager.put(key, FONT_REGULAR);
             }
         }
+        UIManager.put("Label.foreground", textPrimary());
+        UIManager.put("Panel.background", pageBg());
+        UIManager.put("OptionPane.background", cardBg());
+        UIManager.put("OptionPane.messageForeground", textPrimary());
+        UIManager.put("ScrollPane.background", cardBg());
+        UIManager.put("Viewport.background", cardBg());
         UIManager.put("TitledBorder.font", FONT_SEMIBOLD);
         UIManager.put("TitledBorder.titleColor", textPrimary());
+        UIManager.put("ToolTip.background", SIDEBAR_BG);
+        UIManager.put("ToolTip.foreground", Color.WHITE);
+        UIManager.put("ToolTip.border", new CompoundBorder(
+                new LineBorder(PRIMARY_BTN, 1, true),
+                new EmptyBorder(6, 10, 6, 10)
+        ));
     }
 
     private static Font loadFont(String path, float size, int fallbackStyle) {
@@ -131,12 +156,33 @@ public final class Theme {
         return new Font("Segoe UI", fallbackStyle, Math.round(size));
     }
 
+    /**
+     * Liquid-glass styled card container with subtle translucent gradient and crisp rim highlight.
+     */
     public static JPanel createCard() {
-        JPanel card = new JPanel();
-        card.setBackground(cardBg());
-        Border line = new LineBorder(borderColor(), 1, true);
-        Border pad = new EmptyBorder(14, 16, 14, 16);
-        card.setBorder(new CompoundBorder(line, pad));
+        JPanel card = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int w = getWidth();
+                int h = getHeight();
+                GradientPaint gp = new GradientPaint(0, 0, glassTopBg(), 0, h, glassBottomBg());
+                g2.setPaint(gp);
+                g2.fillRoundRect(0, 0, w - 1, h - 1, 14, 14);
+
+                // Subtle top liquid-glass rim highlight
+                g2.setColor(darkMode ? new Color(255, 255, 255, 24) : new Color(255, 255, 255, 190));
+                g2.drawRoundRect(1, 1, w - 3, h - 3, 13, 13);
+
+                // Outer border
+                g2.setColor(borderColor());
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 14, 14);
+                g2.dispose();
+            }
+        };
+        card.setOpaque(false);
+        card.setBorder(new EmptyBorder(14, 16, 14, 16));
         return card;
     }
 
@@ -156,7 +202,7 @@ public final class Theme {
     public static JLabel createFieldLabel(String text) {
         JLabel lbl = new JLabel(text);
         lbl.setFont(FONT_MEDIUM);
-        lbl.setForeground(darkMode ? new Color(203, 213, 225) : new Color(51, 65, 85));
+        lbl.setForeground(darkMode ? new Color(226, 232, 240) : new Color(51, 65, 85));
         return lbl;
     }
 
@@ -165,15 +211,31 @@ public final class Theme {
         combo.setForeground(textPrimary());
         combo.setBackground(inputBg());
         combo.setBorder(new LineBorder(inputBorder(), 1, true));
-        combo.setPreferredSize(new Dimension(combo.getPreferredSize().width, 34));
+        combo.setPreferredSize(new Dimension(Math.max(120, combo.getPreferredSize().width), 34));
         combo.setUI(new BasicComboBoxUI() {
             @Override
             protected JButton createArrowButton() {
-                JButton arrow = new JButton("▾");
-                arrow.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-                arrow.setForeground(textMuted());
-                arrow.setBackground(inputBg());
-                arrow.setBorder(new EmptyBorder(0, 6, 0, 8));
+                JButton arrow = new JButton() {
+                    @Override
+                    protected void paintComponent(Graphics g) {
+                        Graphics2D g2 = (Graphics2D) g.create();
+                        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                        g2.setColor(inputBg());
+                        g2.fillRect(0, 0, getWidth(), getHeight());
+                        g2.setColor(textMuted());
+                        g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                        int cx = getWidth() / 2;
+                        int cy = getHeight() / 2;
+                        Path2D p = new Path2D.Float();
+                        p.moveTo(cx - 4, cy - 2);
+                        p.lineTo(cx, cy + 3);
+                        p.lineTo(cx + 4, cy - 2);
+                        g2.draw(p);
+                        g2.dispose();
+                    }
+                };
+                arrow.setPreferredSize(new Dimension(28, 32));
+                arrow.setBorder(new EmptyBorder(0, 0, 0, 4));
                 arrow.setContentAreaFilled(false);
                 arrow.setFocusPainted(false);
                 arrow.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -202,15 +264,19 @@ public final class Theme {
             editor.setForeground(textPrimary());
             editor.setCaretColor(textPrimary());
             editor.setBackground(inputBg());
-            editor.setBorder(new EmptyBorder(4, 10, 4, 6));
+            editor.setBorder(new EmptyBorder(4, 10, 4, 4));
         }
     }
 
-    /**
-     * Rounded button with smooth Framer-like hover color interpolation.
-     */
     public static JButton createButton(String text, Color bg, Color hoverBg) {
-        JButton btn = new JButton(text) {
+        return createButton(text, null, bg, hoverBg);
+    }
+
+    /**
+     * Rounded button with optional crisp icon and smooth Framer-like hover color interpolation.
+     */
+    public static JButton createButton(String text, Icon icon, Color bg, Color hoverBg) {
+        JButton btn = new JButton(text, icon) {
             private float hoverProgress = 0f;
             private boolean targetHover = false;
             private final Timer animTimer = new Timer(16, e -> {
@@ -255,11 +321,12 @@ public final class Theme {
         };
         btn.setFont(FONT_SEMIBOLD);
         btn.setForeground(Color.WHITE);
+        btn.setIconTextGap(7);
         btn.setContentAreaFilled(false);
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
         btn.setOpaque(false);
-        btn.setBorder(new EmptyBorder(8, 16, 8, 16));
+        btn.setBorder(new EmptyBorder(8, 14, 8, 14));
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return btn;
     }
