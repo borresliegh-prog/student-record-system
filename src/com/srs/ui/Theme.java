@@ -161,7 +161,7 @@ public final class Theme {
     }
 
     /**
-     * Liquid-glass styled card container with subtle translucent gradient and crisp rim highlight.
+     * Apple-style liquid-glass rounded card (20px radius) with translucent gradient and crisp rim highlight.
      */
     public static JPanel createCard() {
         JPanel card = new JPanel() {
@@ -173,20 +173,18 @@ public final class Theme {
                 int h = getHeight();
                 GradientPaint gp = new GradientPaint(0, 0, glassTopBg(), 0, h, glassBottomBg());
                 g2.setPaint(gp);
-                g2.fillRoundRect(0, 0, w - 1, h - 1, 14, 14);
+                g2.fillRoundRect(0, 0, w - 1, h - 1, 20, 20);
 
-                // Subtle top liquid-glass rim highlight
-                g2.setColor(darkMode ? new Color(255, 255, 255, 24) : new Color(255, 255, 255, 190));
-                g2.drawRoundRect(1, 1, w - 3, h - 3, 13, 13);
+                g2.setColor(darkMode ? new Color(255, 255, 255, 26) : new Color(255, 255, 255, 210));
+                g2.drawRoundRect(1, 1, w - 3, h - 3, 19, 19);
 
-                // Outer border
                 g2.setColor(borderColor());
-                g2.drawRoundRect(0, 0, w - 1, h - 1, 14, 14);
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 20, 20);
                 g2.dispose();
             }
         };
         card.setOpaque(false);
-        card.setBorder(new EmptyBorder(14, 16, 14, 16));
+        card.setBorder(new EmptyBorder(16, 18, 16, 18));
         return card;
     }
 
@@ -295,37 +293,24 @@ public final class Theme {
     }
 
     /**
-     * Rounded button with optional crisp icon and smooth Framer-like hover color interpolation.
+     * Instant-response Apple-style rounded pill button (no slow animation timers).
      */
     public static JButton createButton(String text, Icon icon, Color bg, Color hoverBg) {
         JButton btn = new JButton(text, icon) {
-            private float hoverProgress = 0f;
-            private boolean targetHover = false;
-            private final Timer animTimer = new Timer(16, e -> {
-                float step = 0.16f;
-                if (targetHover && hoverProgress < 1f) {
-                    hoverProgress = Math.min(1f, hoverProgress + step);
-                    repaint();
-                } else if (!targetHover && hoverProgress > 0f) {
-                    hoverProgress = Math.max(0f, hoverProgress - step);
-                    repaint();
-                } else {
-                    ((Timer) e.getSource()).stop();
-                }
-            });
+            private boolean hovered = false;
 
             {
                 addMouseListener(new MouseAdapter() {
                     @Override
                     public void mouseEntered(MouseEvent e) {
-                        targetHover = true;
-                        if (!animTimer.isRunning()) animTimer.start();
+                        hovered = true;
+                        repaint();
                     }
 
                     @Override
                     public void mouseExited(MouseEvent e) {
-                        targetHover = false;
-                        if (!animTimer.isRunning()) animTimer.start();
+                        hovered = false;
+                        repaint();
                     }
                 });
             }
@@ -335,8 +320,8 @@ public final class Theme {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g2.setColor(lerpColor(bg, hoverBg, hoverProgress));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.setColor(hovered ? hoverBg : bg);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
                 g2.dispose();
                 super.paintComponent(g);
             }
@@ -348,7 +333,7 @@ public final class Theme {
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
         btn.setOpaque(false);
-        btn.setBorder(new EmptyBorder(8, 14, 8, 14));
+        btn.setBorder(new EmptyBorder(8, 15, 8, 15));
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return btn;
     }

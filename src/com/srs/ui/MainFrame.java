@@ -106,15 +106,8 @@ public class MainFrame extends JFrame {
         contentCards = new JPanel(cardLayout);
         contentCards.setOpaque(false);
 
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(Theme.pageBg());
-
-        // Left University Sidebar
-        JPanel sidebar = createSidebar();
-        root.add(sidebar, BorderLayout.WEST);
-
-        // Right Main Area with subtle gradient backdrop for liquid-glass cards
-        JPanel mainArea = new JPanel(new BorderLayout(0, 0)) {
+        // Apple-style floating canvas with subtle gradient backdrop
+        JPanel root = new JPanel(new BorderLayout(16, 0)) {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -127,13 +120,19 @@ public class MainFrame extends JFrame {
                 g2.dispose();
             }
         };
+        root.setBorder(new EmptyBorder(14, 14, 14, 14));
 
-        JPanel topBar = new JPanel(new BorderLayout());
-        topBar.setBackground(Theme.topBarBg());
-        topBar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.borderColor()),
-                new EmptyBorder(16, 24, 16, 24)
-        ));
+        // Left Apple-style Floating Rounded Sidebar
+        JPanel sidebar = createSidebar();
+        root.add(sidebar, BorderLayout.WEST);
+
+        // Right Main Area (Floating Rounded Header + Cards)
+        JPanel mainArea = new JPanel(new BorderLayout(0, 14));
+        mainArea.setOpaque(false);
+
+        JPanel topBar = Theme.createCard();
+        topBar.setLayout(new BorderLayout());
+        topBar.setBorder(new EmptyBorder(14, 22, 14, 22));
         lblPageTitle = new JLabel("Student Directory");
         lblPageTitle.setFont(Theme.FONT_TITLE);
         lblPageTitle.setForeground(Theme.textPrimary());
@@ -148,19 +147,28 @@ public class MainFrame extends JFrame {
         titleBox.add(lblPageSubtitle);
         topBar.add(titleBox, BorderLayout.WEST);
 
-        // SaaS Top-Right Term Pill (Dark mode toggle is inside Settings only)
-        JPanel topActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        // SaaS Top-Right Term Pill (Rounded Apple-style badge)
+        JPanel topActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 4));
         topActions.setOpaque(false);
-        JLabel termBadge = new JLabel("AY 2026-2027");
+        JLabel termBadge = new JLabel("AY 2026-2027") {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(Theme.isDarkMode() ? new Color(30, 58, 138, 140) : new Color(219, 234, 254));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        termBadge.setOpaque(false);
         termBadge.setFont(Theme.FONT_SEMIBOLD);
-        termBadge.setForeground(Theme.isDarkMode() ? new Color(147, 197, 253) : new Color(30, 58, 138));
-        termBadge.setOpaque(true);
-        termBadge.setBackground(Theme.isDarkMode() ? new Color(30, 58, 138, 90) : new Color(219, 234, 254));
+        termBadge.setForeground(Theme.isDarkMode() ? new Color(191, 219, 254) : new Color(30, 58, 138));
         termBadge.setBorder(new EmptyBorder(6, 14, 6, 14));
         topActions.add(termBadge);
         topBar.add(topActions, BorderLayout.EAST);
 
-        contentCards.setBorder(new EmptyBorder(18, 22, 18, 22));
+        contentCards.setBorder(new EmptyBorder(0, 0, 0, 0));
         contentCards.add(createStudentsPanel(), CARD_STUDENTS);
         contentCards.add(createCoursesPanel(), CARD_COURSES);
         contentCards.add(createEnrollmentPanel(), CARD_ENROLLMENTS);
@@ -184,18 +192,35 @@ public class MainFrame extends JFrame {
     }
 
     private JPanel createSidebar() {
-        JPanel sidebar = new JPanel(new BorderLayout());
-        sidebar.setBackground(Theme.SIDEBAR_BG);
+        JPanel sidebar = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int w = getWidth();
+                int h = getHeight();
+                Color top = Theme.isDarkMode() ? new Color(17, 24, 39, 242) : new Color(255, 255, 255, 238);
+                Color bot = Theme.isDarkMode() ? new Color(15, 23, 42, 245) : new Color(248, 250, 252, 230);
+                g2.setPaint(new GradientPaint(0, 0, top, 0, h, bot));
+                g2.fillRoundRect(0, 0, w - 1, h - 1, 24, 24);
+                g2.setColor(Theme.borderColor());
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 24, 24);
+                g2.dispose();
+            }
+        };
+        sidebar.setOpaque(false);
         sidebar.setPreferredSize(new Dimension(246, 0));
         sidebar.setBorder(new EmptyBorder(20, 14, 18, 14));
 
-        // Modern SaaS Brand Header
+        // Modern Apple-style Brand Header
         JPanel brand = new JPanel(new BorderLayout(12, 0));
         brand.setOpaque(false);
-        brand.setBorder(new EmptyBorder(0, 6, 24, 6));
+        brand.setBorder(new EmptyBorder(2, 6, 22, 6));
 
         JLabel badge = new JLabel(new ImageIcon(createAppIcon().getScaledInstance(40, 40, Image.SCALE_SMOOTH)));
-        JLabel appName = new JLabel("<html><b style='color:#FFFFFF;font-size:13px;'>Student Record</b><br><span style='color:#93C5FD;font-size:10px;'>System Portal</span></html>");
+        String titleColor = Theme.isDarkMode() ? "#F8FAFC" : "#0F172A";
+        String subColor = Theme.isDarkMode() ? "#93C5FD" : "#2563EB";
+        JLabel appName = new JLabel("<html><b style='color:" + titleColor + ";font-size:13px;'>Student Record</b><br><span style='color:" + subColor + ";font-size:10px;'>Academic Portal</span></html>");
         appName.setFont(Theme.FONT_SEMIBOLD);
         brand.add(badge, BorderLayout.WEST);
         brand.add(appName, BorderLayout.CENTER);
@@ -225,7 +250,7 @@ public class MainFrame extends JFrame {
         bottomMenu.setOpaque(false);
         bottomMenu.setLayout(new BoxLayout(bottomMenu, BoxLayout.Y_AXIS));
         bottomMenu.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(30, 41, 59)),
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.borderColor()),
                 new EmptyBorder(12, 0, 0, 0)
         ));
         addNavItem(bottomMenu, "Settings", Icons.Type.SETTINGS, CARD_SETTINGS, "Settings & Backup",
@@ -1269,8 +1294,7 @@ public class MainFrame extends JFrame {
     }
 
     /**
-     * Snappy, interactive animated toast notification (~1.6s) with hover glow/pause,
-     * animated Check/X badge, shrinking progress bar, and single-toast replacement.
+     * Instant, clean top-right pill notification (positioned away from bottom buttons, no slow animations).
      */
     private void showToast(String title, String message, boolean isError) {
         if (activeToast != null) {
@@ -1281,170 +1305,75 @@ public class MainFrame extends JFrame {
         toast.setBackground(new Color(0, 0, 0, 0));
 
         Color accent = isError ? Theme.DANGER_BTN : Theme.SUCCESS_BTN;
-        final float[] iconAnim = {0f};
-        final float[] lifeProgress = {1f};
-        final boolean[] hovered = {false};
-
-        JPanel card = new JPanel(new BorderLayout(12, 0)) {
+        JPanel card = new JPanel(new BorderLayout(10, 0)) {
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 int w = getWidth();
                 int h = getHeight();
-                g2.setColor(Theme.isDarkMode() ? new Color(17, 24, 39, 246) : new Color(15, 23, 42, 242));
-                g2.fillRoundRect(0, 0, w - 1, h - 1, 14, 14);
-
-                // Interactive hover glow border
-                g2.setColor(hovered[0] ? accent : new Color(255, 255, 255, 45));
-                g2.drawRoundRect(0, 0, w - 1, h - 1, 14, 14);
-
-                // Bottom shrinking progress bar
-                g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 230));
-                int barW = Math.max(0, Math.round((w - 16) * lifeProgress[0]));
-                g2.fillRoundRect(8, h - 5, barW, 3, 3, 3);
+                g2.setColor(Theme.isDarkMode() ? new Color(17, 24, 39, 245) : new Color(15, 23, 42, 242));
+                g2.fillRoundRect(0, 0, w - 1, h - 1, 16, 16);
+                g2.setColor(accent);
+                g2.drawRoundRect(0, 0, w - 1, h - 1, 16, 16);
                 g2.dispose();
             }
         };
         card.setOpaque(false);
-        card.setBorder(new EmptyBorder(10, 14, 13, 14));
+        card.setBorder(new EmptyBorder(10, 14, 10, 14));
         card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        card.setToolTipText("Click to dismiss (hover to pause)");
 
-        JPanel iconBadge = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int s = 30;
-                float scale = 0.7f + (0.3f * iconAnim[0]);
-                int cx = getWidth() / 2;
-                int cy = getHeight() / 2;
-                int r = Math.round((s / 2f) * scale);
-                g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 48));
-                g2.fillOval(cx - r, cy - r, r * 2, r * 2);
-                g2.setColor(accent);
-                g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                if (isError) {
-                    int d = Math.round(5 * iconAnim[0]);
-                    g2.drawLine(cx - d, cy - d, cx + d, cy + d);
-                    g2.drawLine(cx + d, cy - d, cx - d, cy + d);
-                } else {
-                    float p = iconAnim[0];
-                    if (p > 0.1f) {
-                        g2.drawLine(cx - 5, cy, cx - 1, cy + 4);
-                        if (p > 0.45f) {
-                            g2.drawLine(cx - 1, cy + 4, cx + 6, cy - 5);
-                        }
-                    }
-                }
-                g2.dispose();
-            }
-        };
-        iconBadge.setOpaque(false);
-        iconBadge.setPreferredSize(new Dimension(34, 34));
+        JLabel iconLbl = new JLabel(isError ? "✕" : "✓", SwingConstants.CENTER);
+        iconLbl.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        iconLbl.setForeground(accent);
+        iconLbl.setPreferredSize(new Dimension(24, 24));
 
-        JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(Theme.FONT_SEMIBOLD);
-        lblTitle.setForeground(isError ? new Color(252, 165, 165) : new Color(110, 231, 183));
-
-        JLabel lblMsg = new JLabel("<html><body style='width:235px;color:#F8FAFC;'>" + message + "</body></html>");
+        JLabel lblMsg = new JLabel("<html><body style='width:240px;color:#F8FAFC;'><b>" + title + ":</b> " + message + "</body></html>");
         lblMsg.setFont(Theme.FONT_SUBTITLE);
 
-        JPanel textCol = new JPanel(new GridLayout(2, 1, 0, 1));
-        textCol.setOpaque(false);
-        textCol.add(lblTitle);
-        textCol.add(lblMsg);
-
         JLabel btnClose = new JLabel("×");
-        btnClose.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        btnClose.setFont(new Font("Segoe UI", Font.BOLD, 15));
         btnClose.setForeground(new Color(148, 163, 184));
-        btnClose.setVerticalAlignment(SwingConstants.TOP);
 
-        card.add(iconBadge, BorderLayout.WEST);
-        card.add(textCol, BorderLayout.CENTER);
+        card.add(iconLbl, BorderLayout.WEST);
+        card.add(lblMsg, BorderLayout.CENTER);
         card.add(btnClose, BorderLayout.EAST);
 
         toast.setContentPane(card);
         toast.pack();
 
+        // Positioned at TOP-RIGHT (away from all bottom action buttons)
         Point loc = getLocationOnScreen();
-        int targetX = loc.x + getWidth() - toast.getWidth() - 26;
-        int targetY = loc.y + getHeight() - toast.getHeight() - 28;
-        int startY = targetY + 20;
-        toast.setLocation(targetX, startY);
+        int targetX = loc.x + getWidth() - toast.getWidth() - 28;
+        int targetY = loc.y + 88;
+        toast.setLocation(targetX, targetY);
         toast.setVisible(true);
 
-        final int[] curY = {startY};
-        Timer animTimer = new Timer(16, null);
-        animTimer.addActionListener(e -> {
-            if (curY[0] > targetY) {
-                curY[0] = Math.max(targetY, curY[0] - 7);
-                toast.setLocation(targetX, curY[0]);
-            }
-            if (iconAnim[0] < 1f) {
-                iconAnim[0] = Math.min(1f, iconAnim[0] + 0.22f);
-                iconBadge.repaint();
-            }
-            if (!hovered[0]) {
-                lifeProgress[0] -= 0.011f;
-                card.repaint();
-                if (lifeProgress[0] <= 0f) {
-                    animTimer.stop();
-                    toast.dispose();
-                }
-            }
-        });
+        Timer autoClose = new Timer(1500, e -> toast.dispose());
+        autoClose.setRepeats(false);
         card.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseEntered(java.awt.event.MouseEvent e) {
-                hovered[0] = true;
-                btnClose.setForeground(Color.WHITE);
-                card.repaint();
-            }
-
-            @Override
-            public void mouseExited(java.awt.event.MouseEvent e) {
-                hovered[0] = false;
-                btnClose.setForeground(new Color(148, 163, 184));
-                card.repaint();
-            }
-
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                animTimer.stop();
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) {
+                autoClose.stop();
                 toast.dispose();
             }
         });
-        animTimer.start();
+        autoClose.start();
     }
 
     /**
-     * Custom-painted sidebar navigation button with vector icon and smooth hover animation.
+     * Apple-style rounded pill sidebar navigation button (instant hover response).
      */
     private static class NavButton extends JButton {
+        private final Icons.Type iconType;
         private final String cardKey;
         private boolean active = false;
-        private float hoverProgress = 0f;
-        private boolean targetHover = false;
-        private final Timer animTimer = new Timer(16, e -> {
-            float step = 0.16f;
-            if (targetHover && hoverProgress < 1f) {
-                hoverProgress = Math.min(1f, hoverProgress + step);
-                repaint();
-            } else if (!targetHover && hoverProgress > 0f) {
-                hoverProgress = Math.max(0f, hoverProgress - step);
-                repaint();
-            } else {
-                ((Timer) e.getSource()).stop();
-            }
-        });
+        private boolean hovered = false;
 
         NavButton(String text, Icons.Type iconType, String cardKey) {
-            super(text, Icons.of(iconType, 16, new Color(203, 213, 225)));
+            super(text);
+            this.iconType = iconType;
             this.cardKey = cardKey;
             setFont(Theme.FONT_SEMIBOLD);
-            setForeground(new Color(203, 213, 225));
             setIconTextGap(10);
             setHorizontalAlignment(SwingConstants.LEFT);
             setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
@@ -1455,26 +1384,24 @@ public class MainFrame extends JFrame {
             setFocusPainted(false);
             setOpaque(false);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            updateColors();
 
             addMouseListener(new java.awt.event.MouseAdapter() {
-                @Override
-                public void mouseEntered(java.awt.event.MouseEvent e) {
-                    targetHover = true;
-                    if (!animTimer.isRunning()) animTimer.start();
-                }
-
-                @Override
-                public void mouseExited(java.awt.event.MouseEvent e) {
-                    targetHover = false;
-                    if (!animTimer.isRunning()) animTimer.start();
-                }
+                @Override public void mouseEntered(java.awt.event.MouseEvent e) { hovered = true; repaint(); }
+                @Override public void mouseExited(java.awt.event.MouseEvent e) { hovered = false; repaint(); }
             });
         }
 
         void setSelectedCard(String selectedKey) {
             this.active = cardKey.equals(selectedKey);
-            setForeground(active ? Color.WHITE : new Color(203, 213, 225));
+            updateColors();
             repaint();
+        }
+
+        private void updateColors() {
+            Color fg = active ? Color.WHITE : (Theme.isDarkMode() ? new Color(203, 213, 225) : new Color(51, 65, 85));
+            setForeground(fg);
+            setIcon(Icons.of(iconType, 16, fg));
         }
 
         @Override
@@ -1483,11 +1410,11 @@ public class MainFrame extends JFrame {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             if (active) {
-                g2.setColor(Theme.SIDEBAR_ACTIVE);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-            } else if (hoverProgress > 0f) {
-                g2.setColor(Theme.lerpColor(Theme.SIDEBAR_BG, Theme.SIDEBAR_HOVER, hoverProgress));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.setColor(Theme.PRIMARY_BTN);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+            } else if (hovered) {
+                g2.setColor(Theme.isDarkMode() ? new Color(30, 41, 59) : new Color(226, 232, 240));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
             }
             g2.dispose();
             super.paintComponent(g);
