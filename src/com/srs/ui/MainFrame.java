@@ -293,64 +293,18 @@ public class MainFrame extends JFrame {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setOpaque(false);
 
-        // Top SaaS KPI Strip + Search Card
-        JPanel topStack = new JPanel(new BorderLayout(0, 12));
+        // Top Stack: Student Form at top + Instant Search Bar
+        JPanel topStack = new JPanel(new BorderLayout(0, 10));
         topStack.setOpaque(false);
 
-        JPanel kpiRow = new JPanel(new GridLayout(1, 3, 14, 0));
-        kpiRow.setOpaque(false);
-        lblKpiStudents = new JLabel("0");
-        lblKpiCourses = new JLabel("0");
-        lblKpiEnrollments = new JLabel("0");
-        kpiRow.add(createKpiCard("Total Students", "Registered profiles", lblKpiStudents, Icons.Type.USERS, new Color(37, 99, 235)));
-        kpiRow.add(createKpiCard("Active Courses", "Subject catalog", lblKpiCourses, Icons.Type.BOOK, new Color(5, 150, 105)));
-        kpiRow.add(createKpiCard("Total Enrollments", "Term class records", lblKpiEnrollments, Icons.Type.CLIPBOARD, new Color(124, 58, 237)));
-        topStack.add(kpiRow, BorderLayout.NORTH);
-
-        // Search Card (Auto-filtering YouTube-style fuzzy search, no button needed)
-        JPanel searchCard = Theme.createCard();
-        searchCard.setLayout(new GridBagLayout());
-        GridBagConstraints sgbc = new GridBagConstraints();
-        sgbc.insets = new Insets(0, 6, 0, 6);
-        sgbc.fill = GridBagConstraints.HORIZONTAL;
-        txtStudentSearch = Theme.createTextField(28);
-        txtStudentSearch.setToolTipText("Instant search: type any letters from ID, name, or program");
-        attachLiveFilter(txtStudentSearch, () -> refreshStudentTable(txtStudentSearch.getText()));
-        sgbc.gridx = 0; sgbc.weightx = 0; searchCard.add(new JLabel(Icons.of(Icons.Type.SEARCH, 16, Theme.textMuted())), sgbc);
-        sgbc.gridx = 1; sgbc.weightx = 0; searchCard.add(Theme.createFieldLabel("Instant Search:"), sgbc);
-        sgbc.gridx = 2; sgbc.weightx = 1.0; searchCard.add(txtStudentSearch, sgbc);
-        topStack.add(searchCard, BorderLayout.SOUTH);
-        panel.add(topStack, BorderLayout.NORTH);
-
-        // Table Card
-        JPanel tableCard = Theme.createCard();
-        tableCard.setLayout(new BorderLayout());
-        studentTableModel = new DefaultTableModel(
-                new String[]{"Student ID", "Full Name", "Email", "Program", "Year", "Level", "Status"}, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        studentTable = Theme.createTable(studentTableModel);
-        studentTable.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting() && studentTable.getSelectedRow() >= 0) {
-                populateStudentFormFromSelection();
-            }
-        });
-        JScrollPane tableScroll = new JScrollPane(studentTable);
-        tableScroll.setBorder(new LineBorder(Theme.borderColor(), 1));
-        tableCard.add(tableScroll, BorderLayout.CENTER);
-        panel.add(tableCard, BorderLayout.CENTER);
-
-        // Form Card
+        // Form Card (Moved to Top)
         JPanel formCard = Theme.createCard();
-        formCard.setLayout(new BorderLayout(0, 12));
+        formCard.setLayout(new BorderLayout(0, 10));
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 8, 5, 8);
+        gbc.insets = new Insets(4, 8, 4, 8);
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         txtStudentId = Theme.createTextField(14);
@@ -411,7 +365,55 @@ public class MainFrame extends JFrame {
 
         formCard.add(form, BorderLayout.CENTER);
         formCard.add(btnPanel, BorderLayout.SOUTH);
-        panel.add(formCard, BorderLayout.SOUTH);
+        topStack.add(formCard, BorderLayout.NORTH);
+
+        // Search Card (Auto-filtering YouTube-style fuzzy search)
+        JPanel searchCard = Theme.createCard();
+        searchCard.setLayout(new GridBagLayout());
+        GridBagConstraints sgbc = new GridBagConstraints();
+        sgbc.insets = new Insets(0, 6, 0, 6);
+        sgbc.fill = GridBagConstraints.HORIZONTAL;
+        txtStudentSearch = Theme.createTextField(28);
+        txtStudentSearch.setToolTipText("Instant search: type any letters from ID, name, or program");
+        attachLiveFilter(txtStudentSearch, () -> refreshStudentTable(txtStudentSearch.getText()));
+        sgbc.gridx = 0; sgbc.weightx = 0; searchCard.add(new JLabel(Icons.of(Icons.Type.SEARCH, 16, Theme.textMuted())), sgbc);
+        sgbc.gridx = 1; sgbc.weightx = 0; searchCard.add(Theme.createFieldLabel("Instant Search:"), sgbc);
+        sgbc.gridx = 2; sgbc.weightx = 1.0; searchCard.add(txtStudentSearch, sgbc);
+        topStack.add(searchCard, BorderLayout.SOUTH);
+        panel.add(topStack, BorderLayout.NORTH);
+
+        // Table Card (Center)
+        JPanel tableCard = Theme.createCard();
+        tableCard.setLayout(new BorderLayout());
+        studentTableModel = new DefaultTableModel(
+                new String[]{"Student ID", "Full Name", "Email", "Program", "Year", "Level", "Status"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        studentTable = Theme.createTable(studentTableModel);
+        studentTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && studentTable.getSelectedRow() >= 0) {
+                populateStudentFormFromSelection();
+            }
+        });
+        JScrollPane tableScroll = new JScrollPane(studentTable);
+        tableScroll.setBorder(new LineBorder(Theme.borderColor(), 1));
+        tableCard.add(tableScroll, BorderLayout.CENTER);
+        panel.add(tableCard, BorderLayout.CENTER);
+
+        // Bottom SaaS KPI Strip (Moved to Bottom)
+        JPanel kpiRow = new JPanel(new GridLayout(1, 3, 14, 0));
+        kpiRow.setOpaque(false);
+        lblKpiStudents = new JLabel("0");
+        lblKpiCourses = new JLabel("0");
+        lblKpiEnrollments = new JLabel("0");
+        kpiRow.add(createKpiCard("Total Students", "Registered profiles", lblKpiStudents, Icons.Type.USERS, new Color(37, 99, 235)));
+        kpiRow.add(createKpiCard("Active Courses", "Subject catalog", lblKpiCourses, Icons.Type.BOOK, new Color(5, 150, 105)));
+        kpiRow.add(createKpiCard("Total Enrollments", "Term class records", lblKpiEnrollments, Icons.Type.CLIPBOARD, new Color(124, 58, 237)));
+        panel.add(kpiRow, BorderLayout.SOUTH);
+
         return panel;
     }
 
