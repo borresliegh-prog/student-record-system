@@ -232,6 +232,90 @@ public class StudentRecordService {
     }
 
     /**
+     * Generates a styled HTML version of the official transcript for Swing JEditorPane preview.
+     */
+    public String generateTranscriptHtml(String studentId) throws StudentNotFoundException, DataPersistenceException {
+        Student student = getStudentWithEnrollments(studentId);
+        List<Enrollment> enrollments = student.getEnrollments();
+        double cumulativeGpa = gpaCalculator.computeCumulativeGpa(enrollments);
+        int earnedCredits = gpaCalculator.computeEarnedCredits(enrollments, student.getPassingGrade());
+        String standing = student.computeAcademicStanding(cumulativeGpa);
+        String issued = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+
+        StringBuilder html = new StringBuilder();
+        html.append("<html><body style='font-family:Poppins,Segoe UI,sans-serif; margin:16px; color:#0F172A; background:#FFFFFF;'>");
+        html.append("<div style='background:#0F172A; color:#FFFFFF; padding:14px 18px;'>");
+        html.append("<div style='font-size:15px; font-weight:bold;'>OFFICIAL ACADEMIC TRANSCRIPT OF RECORDS</div>");
+        html.append("<div style='font-size:10px; color:#CBD5E1; margin-top:2px;'>Office of the University Registrar &nbsp;|&nbsp; Student Record System &nbsp;|&nbsp; 1.00 - 5.00 Scale</div>");
+        html.append("</div>");
+
+        html.append("<table width='100%' cellpadding='6' cellspacing='0' style='background:#F8FAFC; border:1px solid #E2E8F0; margin-top:12px; font-size:11px;'>");
+        html.append("<tr><td><b>Student ID:</b> ").append(esc(student.getStudentId())).append("</td>")
+            .append("<td><b>Program:</b> ").append(esc(student.getProgram())).append("</td></tr>");
+        html.append("<tr><td><b>Full Name:</b> ").append(esc(student.getFullName())).append("</td>")
+            .append("<td><b>Year / Level:</b> Year ").append(student.getYearLevel()).append(" (").append(esc(student.getStudentType())).append(")</td></tr>");
+        html.append("<tr><td><b>Email:</b> ").append(esc(student.getEmail())).append("</td>")
+            .append("<td><b>Date Issued:</b> ").append(issued).append("</td></tr>");
+        html.append("</table>");
+
+        if (enrollments.isEmpty()) {
+            html.append("<p style='margin-top:16px; color:#64748B;'>No course enrollments recorded yet.</p>");
+        } else {
+            Map<String, List<Enrollment>> bySemester = new LinkedHashMap<>();
+            for (Enrollment e : enrollments) {
+                bySemester.computeIfAbsent(e.getSemester(), k -> new java.util.ArrayList<>()).add(e);
+            }
+
+            for (Map.Entry<String, List<Enrollment>> entry : bySemester.entrySet()) {
+                String sem = entry.getKey();
+                List<Enrollment> semList = entry.getValue();
+                html.append("<div style='background:#1E3A8A; color:#FFFFFF; padding:6px 10px; font-size:11px; font-weight:bold; margin-top:14px;'>TERM: ")
+                    .append(esc(sem)).append("</div>");
+                html.append("<table width='100%' cellpadding='6' cellspacing='0' style='border-collapse:collapse; border:1px solid #CBD5E1; font-size:11px;'>");
+                html.append("<tr style='background:#F1F5F9; color:#334155;'>")
+                    .append("<th align='left'>Code</th><th align='left'>Course Title</th><th align='center'>Units</th>")
+                    .append("<th align='center'>Final %</th><th align='center'>CHED</th><th align='left'>Remark</th><th align='center'>Status</th></tr>");
+
+                for (int i = 0; i < semList.size(); i++) {
+                    Enrollment e = semList.get(i);
+                    String bg = (i % 2 == 1) ? "#F8FAFC" : "#FFFFFF";
+                    String numericStr = e.hasGrade() ? String.format("%.2f", e.getNumericGrade()) : "N/A";
+                    String chedStr = e.hasGrade() ? String.format("%.2f", e.getGradePoints()) : "N/A";
+                    String status = !e.hasGrade() ? "PENDING"
+                            : (e.isPassing(student.getPassingGrade()) ? "PASSED" : "FAILED");
+                    String statusColor = "PASSED".equals(status) ? "#059669" : ("FAILED".equals(status) ? "#DC2626" : "#64748B");
+
+                    html.append("<tr style='background:").append(bg).append("; border-top:1px solid #E2E8F0;'>")
+                        .append("<td><b>").append(esc(e.getCourse().getCourseCode())).append("</b></td>")
+                        .append("<td>").append(esc(e.getCourse().getTitle())).append("</td>")
+                        .append("<td align='center'>").append(e.getCourse().getCredits()).append("</td>")
+                        .append("<td align='center'>").append(numericStr).append("</td>")
+                        .append("<td align='center' style='color:#2563EB;'><b>").append(chedStr).append("</b></td>")
+                        .append("<td>").append(esc(e.getLetterGrade())).append("</td>")
+                        .append("<td align='center' style='color:").append(statusColor).append(";'><b>").append(status).append("</b></td>")
+                        .append("</tr>");
+                }
+                double semGpa = gpaCalculator.computeSemesterGpa(enrollments, sem);
+                html.append("<tr style='background:#F1F5F9;'><td colspan='7' align='right'><b>Semester GWA: ")
+                    .append(String.format("%.2f", semGpa)).append("</b></td></tr>");
+                html.append("</table>");
+            }
+        }
+
+        html.append("<table width='100%' cellpadding='10' cellspacing='0' style='background:#EFF6FF; border:1px solid #93C5FD; margin-top:16px; font-size:12px;'>");
+        html.append("<tr><td><b>Cumulative GWA:</b> ").append(String.format("%.2f", cumulativeGpa)).append("</td>")
+            .append("<td><b>Earned Credits:</b> ").append(earnedCredits).append("</td>")
+            .append("<td style='color:#1E3A8A;'><b>Academic Standing:</b> ").append(esc(standing)).append("</td></tr>");
+        html.append("</table></body></html>");
+        return html.toString();
+    }
+
+    private String esc(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    /**
      * Exports a student's transcript report to a UTF-8 text file.
      */
     public Path exportTranscriptToFile(String studentId, Path targetFile)

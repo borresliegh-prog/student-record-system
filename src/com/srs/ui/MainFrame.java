@@ -65,8 +65,9 @@ public class MainFrame extends JFrame {
     private final List<Integer> displayedEnrollmentIds = new ArrayList<>();
 
     // Transcript tab components
+    private JTextField txtTranscriptSearch;
     private JComboBox<String> cmbTranscriptStudent;
-    private JTextArea txtTranscriptArea;
+    private JEditorPane txtTranscriptPreview;
 
     // Backing lists for searchable dropdowns
     private final List<String> allStudentLabels = new ArrayList<>();
@@ -454,13 +455,26 @@ public class MainFrame extends JFrame {
 
         JPanel topCard = Theme.createCard();
         topCard.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 2));
-        cmbTranscriptStudent = createSearchableComboBox(allStudentLabels);
+
+        txtTranscriptSearch = Theme.createTextField(16);
+        txtTranscriptSearch.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { filterTranscriptStudents(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { filterTranscriptStudents(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { filterTranscriptStudents(); }
+        });
+
+        cmbTranscriptStudent = new JComboBox<>();
+        cmbTranscriptStudent.setPreferredSize(new Dimension(260, 34));
+        Theme.styleComboBox(cmbTranscriptStudent);
+
         JButton btnGenerate = Theme.createButton("Generate Transcript", Theme.PRIMARY_BTN, Theme.PRIMARY_HOVER);
         JButton btnExportPdf = Theme.createButton("Export to PDF", Theme.SUCCESS_BTN, Theme.SUCCESS_HOVER);
         btnGenerate.addActionListener(e -> handleGenerateTranscript());
         btnExportPdf.addActionListener(e -> handleExportTranscriptPdf());
 
-        topCard.add(Theme.createFieldLabel("Select Student (type to search):"));
+        topCard.add(Theme.createFieldLabel("Search Student:"));
+        topCard.add(txtTranscriptSearch);
+        topCard.add(Theme.createFieldLabel("Select:"));
         topCard.add(cmbTranscriptStudent);
         topCard.add(btnGenerate);
         topCard.add(btnExportPdf);
@@ -468,13 +482,12 @@ public class MainFrame extends JFrame {
 
         JPanel previewCard = Theme.createCard();
         previewCard.setLayout(new BorderLayout());
-        txtTranscriptArea = new JTextArea();
-        txtTranscriptArea.setEditable(false);
-        txtTranscriptArea.setBackground(new Color(248, 250, 252));
-        txtTranscriptArea.setForeground(Theme.TEXT_PRIMARY);
-        txtTranscriptArea.setBorder(new EmptyBorder(14, 16, 14, 16));
-        txtTranscriptArea.setFont(new Font("Consolas", Font.PLAIN, 13));
-        JScrollPane scroll = new JScrollPane(txtTranscriptArea);
+        txtTranscriptPreview = new JEditorPane("text/html", "");
+        txtTranscriptPreview.setEditable(false);
+        txtTranscriptPreview.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
+        txtTranscriptPreview.setFont(Theme.FONT_REGULAR);
+        txtTranscriptPreview.setBackground(Color.WHITE);
+        JScrollPane scroll = new JScrollPane(txtTranscriptPreview);
         scroll.setBorder(new LineBorder(Theme.BORDER_COLOR, 1));
         previewCard.add(scroll, BorderLayout.CENTER);
         panel.add(previewCard, BorderLayout.CENTER);
@@ -670,15 +683,15 @@ public class MainFrame extends JFrame {
 
     private void handleGenerateTranscript() {
         String studentVal = getComboText(cmbTranscriptStudent);
-        if (studentVal.isEmpty()) {
-            showError("No student selected.");
+        if (studentVal.isEmpty() || "(No matching student)".equals(studentVal)) {
+            showError("No matching student selected.");
             return;
         }
         String studentId = extractCode(studentVal);
         try {
-            String transcript = service.generateTranscript(studentId);
-            txtTranscriptArea.setText(transcript);
-            txtTranscriptArea.setCaretPosition(0);
+            String html = service.generateTranscriptHtml(studentId);
+            txtTranscriptPreview.setText(html);
+            txtTranscriptPreview.setCaretPosition(0);
         } catch (StudentRecordException ex) {
             showError(ex.getMessage());
         }
@@ -686,8 +699,8 @@ public class MainFrame extends JFrame {
 
     private void handleExportTranscriptPdf() {
         String studentVal = getComboText(cmbTranscriptStudent);
-        if (studentVal.isEmpty()) {
-            showError("No student selected.");
+        if (studentVal.isEmpty() || "(No matching student)".equals(studentVal)) {
+            showError("No matching student selected.");
             return;
         }
         String studentId = extractCode(studentVal);
@@ -829,7 +842,7 @@ public class MainFrame extends JFrame {
                 allStudentLabels.add(s.getStudentId() + " - " + s.getFullName());
             }
             populateCombo(cmbEnrollStudent, allStudentLabels);
-            populateCombo(cmbTranscriptStudent, allStudentLabels);
+            filterTranscriptStudents();
 
             allCourseLabels.clear();
             for (Course c : service.getAllCourses()) {
@@ -839,6 +852,21 @@ public class MainFrame extends JFrame {
         } catch (StudentRecordException ex) {
             showError(ex.getMessage());
         }
+    }
+
+    private void filterTranscriptStudents() {
+        String q = txtTranscriptSearch == null ? "" : txtTranscriptSearch.getText().trim().toLowerCase();
+        DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+        for (String item : allStudentLabels) {
+            if (q.isEmpty() || item.toLowerCase().contains(q)) {
+                model.addElement(item);
+            }
+        }
+        if (model.getSize() == 0) {
+            model.addElement("(No matching student)");
+        }
+        cmbTranscriptStudent.setModel(model);
+        cmbTranscriptStudent.setSelectedIndex(0);
     }
 
     private JComboBox<String> createSearchableComboBox(List<String> backingList) {
