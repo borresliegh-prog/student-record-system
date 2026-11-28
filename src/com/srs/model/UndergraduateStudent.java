@@ -1,7 +1,8 @@
 package com.srs.model;
 
 /**
- * Undergraduate student with standard 60.0 passing threshold and 2.00 good-standing GPA.
+ * Undergraduate student following CHED 75.0% minimum passing threshold (3.00)
+ * on the inverted 1.00-5.00 Philippine collegiate grading scale.
  */
 public class UndergraduateStudent extends Student {
     public static final String TYPE = "UNDERGRADUATE";
@@ -17,19 +18,19 @@ public class UndergraduateStudent extends Student {
 
     @Override
     public double getPassingGrade() {
-        return 60.0;
+        return 75.0;
     }
 
     @Override
-    public String computeAcademicStanding(double gpa) {
-        if (gpa >= 3.50) {
+    public String computeAcademicStanding(double gwa) {
+        if (gwa <= 0.0) {
+            return "No Graded Courses";
+        } else if (gwa <= 1.75) {
             return "Dean's List";
-        } else if (gpa >= 2.00) {
+        } else if (gwa <= 3.00) {
             return "Good Standing";
-        } else if (gpa > 0.0) {
-            return "Academic Probation";
         }
-        return "No Graded Courses";
+        return "Academic Probation";
     }
 
     @Override

@@ -1,7 +1,8 @@
 package com.srs.model;
 
 /**
- * Graduate student with stricter 75.0 passing threshold and 3.00 good-standing GPA.
+ * Graduate student with stricter 85.0% passing threshold (2.00)
+ * on the inverted 1.00-5.00 Philippine collegiate grading scale.
  */
 public class GraduateStudent extends Student {
     public static final String TYPE = "GRADUATE";
@@ -17,19 +18,19 @@ public class GraduateStudent extends Student {
 
     @Override
     public double getPassingGrade() {
-        return 75.0;
+        return 85.0;
     }
 
     @Override
-    public String computeAcademicStanding(double gpa) {
-        if (gpa >= 3.70) {
+    public String computeAcademicStanding(double gwa) {
+        if (gwa <= 0.0) {
+            return "No Graded Courses";
+        } else if (gwa <= 1.50) {
             return "Graduate Distinction";
-        } else if (gpa >= 3.00) {
+        } else if (gwa <= 2.00) {
             return "Good Standing";
-        } else if (gpa > 0.0) {
-            return "Academic Probation";
         }
-        return "No Graded Courses";
+        return "Academic Probation";
     }
 
     @Override

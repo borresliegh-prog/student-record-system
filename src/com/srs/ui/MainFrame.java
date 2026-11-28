@@ -277,7 +277,7 @@ public class MainFrame extends JFrame {
 
         // Center table
         enrollmentTableModel = new DefaultTableModel(
-                new String[]{"ID", "Student ID", "Course", "Title", "Credits", "Semester", "Numeric", "Letter", "Pts"}, 0) {
+                new String[]{"ID", "Student ID", "Course", "Title", "Credits", "Semester", "Numeric", "Remark", "CHED (1.0-5.0)"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;

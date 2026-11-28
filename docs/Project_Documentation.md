@@ -50,27 +50,26 @@ The system is designed following strict Object-Oriented Programming (OOP) princi
    - `Reportable`: Implemented by `Student` to provide formatted summary reports.
    - `Repository<T, ID>`: Generic persistence interface implemented by SQLite repositories.
 3. **Polymorphism**:
-   - `UndergraduateStudent` defines a `60.0` passing grade and Dean's List threshold at `3.50` GPA (`2.00` Good Standing).
-   - `GraduateStudent` defines a `75.0` passing grade and Graduate Distinction at `3.70` GPA (`3.00` Good Standing).
-   - `StudentRecordService` operates on the abstract `Student` reference while `getPassingGrade()` and `computeAcademicStanding(gpa)` execute the appropriate subclass behavior at runtime.
+   - `UndergraduateStudent` defines a `75.0` passing grade (CHED `3.00`) and Dean's List threshold at `<= 1.75` GWA (`<= 3.00` Good Standing).
+   - `GraduateStudent` defines an `85.0` passing grade (CHED `2.00`) and Graduate Distinction at `<= 1.50` GWA (`<= 2.00` Good Standing).
+   - `StudentRecordService` operates on the abstract `Student` reference while `getPassingGrade()` and `computeAcademicStanding(gwa)` execute the appropriate subclass behavior at runtime.
 4. **Error Handling & Custom Exceptions**:
    - All domain and database errors throw checked subclasses of `StudentRecordException`.
    - The Swing UI catches these exceptions and displays user-friendly `JOptionPane` dialogs so invalid input never crashes the application.
 
-### Grading Scale
-| Numeric Range | Letter Grade | Grade Points |
-|---|---|---|
-| 93.0 – 100.0 | A | 4.00 |
-| 90.0 – 92.99 | A- | 3.70 |
-| 87.0 – 89.99 | B+ | 3.30 |
-| 83.0 – 86.99 | B | 3.00 |
-| 80.0 – 82.99 | B- | 2.70 |
-| 77.0 – 79.99 | C+ | 2.30 |
-| 73.0 – 76.99 | C | 2.00 |
-| 70.0 – 72.99 | C- | 1.70 |
-| 65.0 – 69.99 | D+ | 1.30 |
-| 60.0 – 64.99 | D | 1.00 |
-| Below 60.0 | F | 0.00 |
+### Grading Scale (Philippine CHED 1.00–5.00 Collegiate Scale)
+| Numeric Range | CHED Grade | Remark | Status |
+|---|---|---|---|
+| 97.0 – 100.0 | 1.00 | Excellent | Passing |
+| 94.0 – 96.99 | 1.25 | Excellent | Passing |
+| 91.0 – 93.99 | 1.50 | Very Good | Passing |
+| 88.0 – 90.99 | 1.75 | Very Good | Passing |
+| 85.0 – 87.99 | 2.00 | Good | Passing |
+| 82.0 – 84.99 | 2.25 | Good | Passing |
+| 79.0 – 81.99 | 2.50 | Satisfactory | Passing |
+| 76.0 – 78.99 | 2.75 | Satisfactory | Passing |
+| 75.0 – 75.99 | 3.00 | Passing | Lowest Passing |
+| Below 75.0 | 5.00 | Failed | Failing |
 
 ---
 

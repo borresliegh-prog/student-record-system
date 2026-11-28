@@ -187,36 +187,36 @@ public class StudentRecordService {
                 String sem = entry.getKey();
                 List<Enrollment> semList = entry.getValue();
                 sb.append(String.format("%nSemester: %s%n", sem));
-                sb.append(String.format("%-10s %-28s %5s %8s %6s %6s %8s%n",
-                        "Code", "Course Title", "Units", "Numeric", "Letter", "Pts", "Status"));
-                sb.append("------------------------------------------------------------------------\n");
+                sb.append(String.format("%-10s %-24s %5s %8s %6s %-12s %8s%n",
+                        "Code", "Course Title", "Units", "Numeric", "CHED", "Remark", "Status"));
+                sb.append("------------------------------------------------------------------------------\n");
 
                 for (Enrollment e : semList) {
                     String title = e.getCourse().getTitle();
-                    if (title.length() > 28) {
-                        title = title.substring(0, 25) + "...";
+                    if (title.length() > 24) {
+                        title = title.substring(0, 21) + "...";
                     }
                     String numericStr = e.hasGrade() ? String.format("%.2f", e.getNumericGrade()) : "N/A";
-                    String ptsStr = e.hasGrade() ? String.format("%.2f", e.getGradePoints()) : "N/A";
+                    String chedStr = e.hasGrade() ? String.format("%.2f", e.getGradePoints()) : "N/A";
                     String status = !e.hasGrade() ? "PENDING"
                             : (e.isPassing(student.getPassingGrade()) ? "PASSED" : "FAILED");
 
-                    sb.append(String.format("%-10s %-28s %5d %8s %6s %6s %8s%n",
+                    sb.append(String.format("%-10s %-24s %5d %8s %6s %-12s %8s%n",
                             e.getCourse().getCourseCode(),
                             title,
                             e.getCourse().getCredits(),
                             numericStr,
+                            chedStr,
                             e.getLetterGrade(),
-                            ptsStr,
                             status));
                 }
                 double semGpa = gpaCalculator.computeSemesterGpa(enrollments, sem);
-                sb.append(String.format("Semester GPA: %.2f%n", semGpa));
+                sb.append(String.format("Semester GWA: %.2f%n", semGpa));
             }
         }
 
         sb.append("\n").append(line);
-        sb.append(String.format("Cumulative GPA   : %.2f / 4.00%n", cumulativeGpa));
+        sb.append(String.format("Cumulative GWA   : %.2f (PH CHED Scale: 1.00 Highest, 3.00 Passing, 5.00 Failed)%n", cumulativeGpa));
         sb.append(String.format("Earned Credits   : %d%n", earnedCredits));
         sb.append(String.format("Academic Standing: %s%n", standing));
         sb.append(line);

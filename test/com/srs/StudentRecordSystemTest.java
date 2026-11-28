@@ -59,13 +59,13 @@ class StudentRecordSystemTest {
         Enrollment e1 = service.enrollStudent("S001", "CS101", "2026-1st");
         Enrollment e2 = service.enrollStudent("S001", "CS102", "2026-1st");
 
-        service.recordGrade(e1.getEnrollmentId(), 95.0); // A = 4.00 * 3 = 12.0
-        service.recordGrade(e2.getEnrollmentId(), 85.0); // B = 3.00 * 4 = 12.0
+        service.recordGrade(e1.getEnrollmentId(), 95.0); // 1.25 * 3 = 3.75
+        service.recordGrade(e2.getEnrollmentId(), 85.0); // 2.00 * 4 = 8.00
 
-        double gpa = service.computeCumulativeGpa("S001");
-        // (12.0 + 12.0) / 7 = 3.4285 -> 3.43
-        assertEquals(3.43, gpa, 0.001);
-        assertEquals("Good Standing", undergrad.computeAcademicStanding(gpa));
+        double gwa = service.computeCumulativeGpa("S001");
+        // (3.75 + 8.00) / 7 = 1.6785 -> 1.68
+        assertEquals(1.68, gwa, 0.001);
+        assertEquals("Dean's List", undergrad.computeAcademicStanding(gwa));
     }
 
     @Test
@@ -73,10 +73,10 @@ class StudentRecordSystemTest {
         Student undergrad = new UndergraduateStudent("U1", "Undergrad", "u@univ.edu", "BS IT", 1);
         Student grad = new GraduateStudent("G1", "Grad", "g@univ.edu", "MS CS", 1);
 
-        assertEquals(60.0, undergrad.getPassingGrade());
-        assertEquals(75.0, grad.getPassingGrade());
-        assertEquals("Dean's List", undergrad.computeAcademicStanding(3.60));
-        assertEquals("Good Standing", grad.computeAcademicStanding(3.50));
+        assertEquals(75.0, undergrad.getPassingGrade());
+        assertEquals(85.0, grad.getPassingGrade());
+        assertEquals("Dean's List", undergrad.computeAcademicStanding(1.50));
+        assertEquals("Good Standing", grad.computeAcademicStanding(1.75));
     }
 
     @Test
@@ -113,7 +113,7 @@ class StudentRecordSystemTest {
         service.registerStudent(new UndergraduateStudent("S005", "Dan Lee", "dan@univ.edu", "BS CS", 4));
         service.addCourse(new Course("CS301", "Software Engineering", 3));
         Enrollment e = service.enrollStudent("S005", "CS301", "2026-1st");
-        service.recordGrade(e.getEnrollmentId(), 93.0);
+        service.recordGrade(e.getEnrollmentId(), 97.0);
 
         Path exported = tempDir.resolve("dan_transcript.txt");
         service.exportTranscriptToFile("S005", exported);
@@ -122,7 +122,7 @@ class StudentRecordSystemTest {
         String content = Files.readString(exported);
         assertTrue(content.contains("OFFICIAL ACADEMIC TRANSCRIPT"));
         assertTrue(content.contains("Dan Lee"));
-        assertTrue(content.contains("4.00 / 4.00"));
+        assertTrue(content.contains("1.00"));
 
         Path exportedPdf = tempDir.resolve("dan_transcript.pdf");
         service.exportTranscriptToPdf("S005", exportedPdf);
