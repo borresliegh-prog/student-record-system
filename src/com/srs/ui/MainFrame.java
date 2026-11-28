@@ -31,6 +31,7 @@ public class MainFrame extends JFrame {
     private static final String CARD_COURSES = "COURSES";
     private static final String CARD_ENROLLMENTS = "ENROLLMENTS";
     private static final String CARD_TRANSCRIPT = "TRANSCRIPT";
+    private static final String CARD_ADMIN = "ADMIN";
     private static final String CARD_SETTINGS = "SETTINGS";
 
     private final StudentRecordService service;
@@ -82,6 +83,14 @@ public class MainFrame extends JFrame {
     private JTextField txtTranscriptSearch;
     private JComboBox<String> cmbTranscriptStudent;
     private JEditorPane txtTranscriptPreview;
+
+    // Admin Panel components
+    private DefaultTableModel adminTableModel;
+    private JTable adminTable;
+    private JComboBox<String> cmbAdminFilter;
+    private JLabel lblAdminHonors;
+    private JLabel lblAdminProbation;
+    private JLabel lblAdminArchived;
 
     // Backing lists for searchable dropdowns
     private final List<String> allStudentLabels = new ArrayList<>();
@@ -173,6 +182,7 @@ public class MainFrame extends JFrame {
         contentCards.add(createCoursesPanel(), CARD_COURSES);
         contentCards.add(createEnrollmentPanel(), CARD_ENROLLMENTS);
         contentCards.add(createTranscriptPanel(), CARD_TRANSCRIPT);
+        contentCards.add(createAdminPanel(), CARD_ADMIN);
         contentCards.add(createSettingsPanel(), CARD_SETTINGS);
 
         mainArea.add(topBar, BorderLayout.NORTH);
@@ -226,42 +236,45 @@ public class MainFrame extends JFrame {
         brand.add(appName, BorderLayout.CENTER);
         sidebar.add(brand, BorderLayout.NORTH);
 
-        // Nav Menu with vector icons
+        // Nav Menu with Apple-style taller rounded icon-box tabs
         JPanel menu = new JPanel();
         menu.setOpaque(false);
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
 
-        addNavItem(menu, "Students", Icons.Type.USERS, CARD_STUDENTS, "Student Directory",
+        addNavItem(menu, "Students", Icons.Type.USERS, new Color(37, 99, 235), CARD_STUDENTS, "Student Directory",
                 "Register, search, and manage undergraduate and graduate students.");
-        menu.add(Box.createVerticalStrut(6));
-        addNavItem(menu, "Courses", Icons.Type.BOOK, CARD_COURSES, "Course Catalog",
+        menu.add(Box.createVerticalStrut(10));
+        addNavItem(menu, "Courses", Icons.Type.BOOK, new Color(5, 150, 105), CARD_COURSES, "Course Catalog",
                 "Add and manage academic subjects and credit units.");
-        menu.add(Box.createVerticalStrut(6));
-        addNavItem(menu, "Enrollments & Grades", Icons.Type.CLIPBOARD, CARD_ENROLLMENTS, "Enrollments & Grading",
-                "Enroll students per term and encode 0-100 grades.");
-        menu.add(Box.createVerticalStrut(6));
-        addNavItem(menu, "Transcript & GWA", Icons.Type.FILE_TEXT, CARD_TRANSCRIPT, "Official Transcript & GWA",
+        menu.add(Box.createVerticalStrut(10));
+        addNavItem(menu, "Enrollments & Grades", Icons.Type.CLIPBOARD, new Color(124, 58, 237), CARD_ENROLLMENTS, "Enrollments & Grading",
+                "Enroll students per term and encode 0-100 grades or INC/DRP.");
+        menu.add(Box.createVerticalStrut(10));
+        addNavItem(menu, "Transcript & GWA", Icons.Type.FILE_TEXT, new Color(217, 119, 6), CARD_TRANSCRIPT, "Official Transcript & GWA",
                 "Preview academic standing and export official transcripts to PDF.");
+        menu.add(Box.createVerticalStrut(10));
+        addNavItem(menu, "Admin Panel", Icons.Type.SHIELD, new Color(225, 29, 72), CARD_ADMIN, "Registrar Admin Panel",
+                "View Honor Roll (Dean's List), Probation watchlist, and academic standing analytics.");
 
         sidebar.add(menu, BorderLayout.CENTER);
 
-        // Bottom Settings Navigation
+        // Bottom Settings Navigation (taller rounded box with colored icon badge)
         JPanel bottomMenu = new JPanel();
         bottomMenu.setOpaque(false);
         bottomMenu.setLayout(new BoxLayout(bottomMenu, BoxLayout.Y_AXIS));
         bottomMenu.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.borderColor()),
-                new EmptyBorder(12, 0, 0, 0)
+                new EmptyBorder(14, 0, 4, 0)
         ));
-        addNavItem(bottomMenu, "Settings", Icons.Type.SETTINGS, CARD_SETTINGS, "Settings & Backup",
+        addNavItem(bottomMenu, "Settings", Icons.Type.SETTINGS, new Color(14, 165, 233), CARD_SETTINGS, "Settings & Backup",
                 "Customize appearance (Light/Dark mode) and create contingency database backups.");
         sidebar.add(bottomMenu, BorderLayout.SOUTH);
         return sidebar;
     }
 
-    private void addNavItem(JPanel menu, String label, Icons.Type iconType,
+    private void addNavItem(JPanel menu, String label, Icons.Type iconType, Color iconColor,
                             String cardKey, String title, String subtitle) {
-        NavButton btn = new NavButton(label, iconType, cardKey);
+        NavButton btn = new NavButton(label, iconType, iconColor, cardKey);
         btn.addActionListener(e -> switchSection(cardKey, title, subtitle));
         navButtons.add(btn);
         menu.add(btn);
@@ -707,6 +720,60 @@ public class MainFrame extends JFrame {
         return panel;
     }
 
+    private JPanel createAdminPanel() {
+        JPanel panel = new JPanel(new BorderLayout(0, 14));
+        panel.setOpaque(false);
+
+        JPanel kpiRow = new JPanel(new GridLayout(1, 3, 14, 0));
+        kpiRow.setOpaque(false);
+        lblAdminHonors = new JLabel("0");
+        lblAdminProbation = new JLabel("0");
+        lblAdminArchived = new JLabel("0");
+        kpiRow.add(createKpiCard("Dean's List / Distinction", "Top academic performers", lblAdminHonors, Icons.Type.SHIELD, new Color(5, 150, 105)));
+        kpiRow.add(createKpiCard("Academic Probation", "Needs academic advising", lblAdminProbation, Icons.Type.CLIPBOARD, new Color(220, 38, 38)));
+        kpiRow.add(createKpiCard("Archived Records", "Soft-deleted profiles", lblAdminArchived, Icons.Type.DATABASE, new Color(100, 116, 139)));
+        panel.add(kpiRow, BorderLayout.NORTH);
+
+        JPanel tableCard = Theme.createCard();
+        tableCard.setLayout(new BorderLayout(0, 12));
+
+        JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        filterBar.setOpaque(false);
+        cmbAdminFilter = new JComboBox<>(new String[]{
+                "All Students",
+                "Dean's List / Distinction",
+                "Good Standing",
+                "Academic Probation",
+                "Archived Only"
+        });
+        cmbAdminFilter.setPreferredSize(new Dimension(240, 34));
+        Theme.styleComboBox(cmbAdminFilter);
+        cmbAdminFilter.addActionListener(e -> refreshAdminTable());
+
+        JButton btnRefreshAdmin = Theme.createButton("Refresh Analytics", Theme.PRIMARY_BTN, Theme.PRIMARY_HOVER);
+        btnRefreshAdmin.addActionListener(e -> refreshAdminTable());
+
+        filterBar.add(Theme.createFieldLabel("Filter by Academic Standing:"));
+        filterBar.add(cmbAdminFilter);
+        filterBar.add(btnRefreshAdmin);
+        tableCard.add(filterBar, BorderLayout.NORTH);
+
+        adminTableModel = new DefaultTableModel(
+                new String[]{"Student ID", "Full Name", "Program", "Level", "Status", "Cumulative GWA", "Academic Standing"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        adminTable = Theme.createTable(adminTableModel);
+        JScrollPane scroll = new JScrollPane(adminTable);
+        scroll.setBorder(new LineBorder(Theme.borderColor(), 1));
+        tableCard.add(scroll, BorderLayout.CENTER);
+
+        panel.add(tableCard, BorderLayout.CENTER);
+        return panel;
+    }
+
     private JPanel createSettingsPanel() {
         JPanel panel = new JPanel(new BorderLayout(0, 16));
         panel.setOpaque(false);
@@ -1111,6 +1178,47 @@ public class MainFrame extends JFrame {
         refreshEnrollmentTable(txtEnrollmentSearch != null ? txtEnrollmentSearch.getText() : "");
         refreshCombos();
         refreshKpis();
+        refreshAdminTable();
+    }
+
+    private void refreshAdminTable() {
+        if (adminTableModel == null) return;
+        try {
+            adminTableModel.setRowCount(0);
+            int honors = 0;
+            int probation = 0;
+            int archived = 0;
+            String filter = cmbAdminFilter != null ? (String) cmbAdminFilter.getSelectedItem() : "All Students";
+
+            for (Student s : service.getAllStudents()) {
+                double gwa = service.computeCumulativeGpa(s.getStudentId());
+                String standing = s.computeAcademicStanding(gwa);
+                if (!s.isActive()) archived++;
+                if (s.isActive() && ("Dean's List".equals(standing) || "Graduate Distinction".equals(standing))) honors++;
+                if (s.isActive() && "Academic Probation".equals(standing)) probation++;
+
+                boolean show = switch (filter == null ? "All Students" : filter) {
+                    case "Dean's List / Distinction" ->
+                            s.isActive() && ("Dean's List".equals(standing) || "Graduate Distinction".equals(standing));
+                    case "Good Standing" -> s.isActive() && "Good Standing".equals(standing);
+                    case "Academic Probation" -> s.isActive() && "Academic Probation".equals(standing);
+                    case "Archived Only" -> !s.isActive();
+                    default -> true;
+                };
+                if (show) {
+                    adminTableModel.addRow(new Object[]{
+                            s.getStudentId(), s.getFullName(), s.getProgram(),
+                            s.getStudentType(), s.getStatus(),
+                            gwa > 0 ? String.format("%.2f", gwa) : "N/A",
+                            standing
+                    });
+                }
+            }
+            if (lblAdminHonors != null) lblAdminHonors.setText(String.valueOf(honors));
+            if (lblAdminProbation != null) lblAdminProbation.setText(String.valueOf(probation));
+            if (lblAdminArchived != null) lblAdminArchived.setText(String.valueOf(archived));
+        } catch (StudentRecordException ignored) {
+        }
     }
 
     private void attachLiveFilter(JTextField field, Runnable onChange) {
@@ -1361,24 +1469,25 @@ public class MainFrame extends JFrame {
     }
 
     /**
-     * Apple-style rounded pill sidebar navigation button (instant hover response).
+     * Apple-style taller rounded pill sidebar navigation button with a colored icon box.
      */
     private static class NavButton extends JButton {
         private final Icons.Type iconType;
+        private final Color iconColor;
         private final String cardKey;
         private boolean active = false;
         private boolean hovered = false;
 
-        NavButton(String text, Icons.Type iconType, String cardKey) {
+        NavButton(String text, Icons.Type iconType, Color iconColor, String cardKey) {
             super(text);
             this.iconType = iconType;
+            this.iconColor = iconColor;
             this.cardKey = cardKey;
             setFont(Theme.FONT_SEMIBOLD);
-            setIconTextGap(10);
             setHorizontalAlignment(SwingConstants.LEFT);
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-            setPreferredSize(new Dimension(218, 42));
-            setBorder(new EmptyBorder(10, 14, 10, 14));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+            setPreferredSize(new Dimension(218, 52));
+            setBorder(new EmptyBorder(8, 50, 8, 14));
             setContentAreaFilled(false);
             setBorderPainted(false);
             setFocusPainted(false);
@@ -1399,9 +1508,8 @@ public class MainFrame extends JFrame {
         }
 
         private void updateColors() {
-            Color fg = active ? Color.WHITE : (Theme.isDarkMode() ? new Color(203, 213, 225) : new Color(51, 65, 85));
+            Color fg = active ? Color.WHITE : (Theme.isDarkMode() ? new Color(226, 232, 240) : new Color(30, 41, 59));
             setForeground(fg);
-            setIcon(Icons.of(iconType, 16, fg));
         }
 
         @Override
@@ -1409,13 +1517,36 @@ public class MainFrame extends JFrame {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            int w = getWidth();
+            int h = getHeight();
+
             if (active) {
                 g2.setColor(Theme.PRIMARY_BTN);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                g2.fillRoundRect(0, 0, w, h, 16, 16);
             } else if (hovered) {
                 g2.setColor(Theme.isDarkMode() ? new Color(30, 41, 59) : new Color(226, 232, 240));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                g2.fillRoundRect(0, 0, w, h, 16, 16);
+            } else {
+                g2.setColor(Theme.isDarkMode() ? new Color(255, 255, 255, 10) : new Color(241, 245, 249, 170));
+                g2.fillRoundRect(0, 0, w, h, 16, 16);
             }
+
+            // Rounded colored icon box on the left
+            int boxSize = 32;
+            int bx = 10;
+            int by = (h - boxSize) / 2;
+            if (active) {
+                g2.setColor(new Color(255, 255, 255, 48));
+                g2.fillRoundRect(bx, by, boxSize, boxSize, 10, 10);
+                Icons.of(iconType, 16, Color.WHITE).paintIcon(this, g2, bx + 8, by + 8);
+            } else {
+                g2.setColor(new Color(iconColor.getRed(), iconColor.getGreen(), iconColor.getBlue(),
+                        Theme.isDarkMode() ? 52 : 34));
+                g2.fillRoundRect(bx, by, boxSize, boxSize, 10, 10);
+                Icons.of(iconType, 16, Theme.isDarkMode() ? iconColor.brighter() : iconColor)
+                        .paintIcon(this, g2, bx + 8, by + 8);
+            }
+
             g2.dispose();
             super.paintComponent(g);
         }

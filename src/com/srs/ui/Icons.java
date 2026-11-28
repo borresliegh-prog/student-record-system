@@ -11,7 +11,7 @@ import java.awt.geom.RoundRectangle2D;
  */
 public final class Icons {
     public enum Type {
-        LOGO, USERS, BOOK, CLIPBOARD, FILE_TEXT, SETTINGS,
+        LOGO, USERS, BOOK, CLIPBOARD, FILE_TEXT, SETTINGS, SHIELD,
         PLUS, EDIT, TRASH, SEARCH, PDF, MOON, SUN, DATABASE
     }
 
@@ -92,6 +92,17 @@ public final class Icons {
                             int y2 = (int) Math.round(s * 0.5 + Math.sin(ang) * (s * 0.40));
                             g2.drawLine(x1, y1, x2, y2);
                         }
+                    }
+                    case SHIELD -> {
+                        Path2D sh = new Path2D.Double();
+                        sh.moveTo(s * 0.50, s * 0.12);
+                        sh.lineTo(s * 0.82, s * 0.24);
+                        sh.lineTo(s * 0.82, s * 0.52);
+                        sh.quadTo(s * 0.82, s * 0.76, s * 0.50, s * 0.88);
+                        sh.quadTo(s * 0.18, s * 0.76, s * 0.18, s * 0.52);
+                        sh.lineTo(s * 0.18, s * 0.24);
+                        sh.closePath();
+                        g2.draw(sh);
                     }
                     case PLUS -> {
                         g2.drawLine((int) (s * 0.5), (int) (s * 0.22), (int) (s * 0.5), (int) (s * 0.78));
