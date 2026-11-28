@@ -81,6 +81,29 @@ public class StudentRecordService {
         return nextStatus;
     }
 
+    /**
+     * Batch-promotes all ACTIVE students in Good Standing / Dean's List / Distinction
+     * (and below year 5) to the next year level. Skips Academic Probation and Archived students.
+     *
+     * @return number of students promoted
+     */
+    public int promoteEligibleStudents() throws StudentNotFoundException, DataPersistenceException {
+        int promoted = 0;
+        for (Student s : studentRepo.findAll()) {
+            if (!s.isActive() || s.getYearLevel() >= 5) {
+                continue;
+            }
+            double gwa = computeCumulativeGpa(s.getStudentId());
+            String standing = s.computeAcademicStanding(gwa);
+            if (!"Academic Probation".equals(standing)) {
+                s.setYearLevel(s.getYearLevel() + 1);
+                studentRepo.update(s);
+                promoted++;
+            }
+        }
+        return promoted;
+    }
+
     public List<Student> getAllStudents() throws DataPersistenceException {
         return studentRepo.findAll();
     }

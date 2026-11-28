@@ -180,5 +180,10 @@ class StudentRecordSystemTest {
         assertTrue(com.srs.util.SearchUtil.matchesFuzzy("jldb", "John Lei De Borja"));
         assertTrue(com.srs.util.SearchUtil.matchesFuzzy("S10", "S010"));
         assertFalse(com.srs.util.SearchUtil.matchesFuzzy("xyz", "John Lei De Borja"));
+
+        // Batch promotion (S010 is Year 2, Good/Dean's List -> promotes to Year 3)
+        int promoted = service.promoteEligibleStudents();
+        assertEquals(1, promoted);
+        assertEquals(3, service.getStudentWithEnrollments("S010").getYearLevel());
     }
 }

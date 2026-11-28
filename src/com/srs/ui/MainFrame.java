@@ -755,9 +755,15 @@ public class MainFrame extends JFrame {
         JButton btnRefreshAdmin = Theme.createButton("Refresh Analytics", Theme.PRIMARY_BTN, Theme.PRIMARY_HOVER);
         btnRefreshAdmin.addActionListener(e -> refreshAdminTable());
 
+        JButton btnBatchPromote = Theme.createButton("Batch Promote Year Level", Icons.of(Icons.Type.USERS, 14, Color.WHITE),
+                Theme.SUCCESS_BTN, Theme.SUCCESS_HOVER);
+        btnBatchPromote.setToolTipText("Promote all eligible active students (excluding Probation & Archived) to next year");
+        btnBatchPromote.addActionListener(e -> handleBatchPromote());
+
         filterBar.add(Theme.createFieldLabel("Filter by Academic Standing:"));
         filterBar.add(cmbAdminFilter);
         filterBar.add(btnRefreshAdmin);
+        filterBar.add(btnBatchPromote);
         tableCard.add(filterBar, BorderLayout.NORTH);
 
         adminTableModel = new DefaultTableModel(
@@ -774,6 +780,21 @@ public class MainFrame extends JFrame {
 
         panel.add(tableCard, BorderLayout.CENTER);
         return panel;
+    }
+
+    private void handleBatchPromote() {
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Promote all eligible active students (excluding Academic Probation & Archived) to the next year level?",
+                "Confirm Batch Promotion", JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            try {
+                int count = service.promoteEligibleStudents();
+                refreshAllData();
+                showInfo("Promoted " + count + " eligible student(s) to the next year level.");
+            } catch (StudentRecordException ex) {
+                showError(ex.getMessage());
+            }
+        }
     }
 
     private JPanel createSettingsPanel() {
