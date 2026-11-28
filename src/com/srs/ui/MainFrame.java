@@ -59,12 +59,16 @@ public class MainFrame extends JFrame {
     private JTable enrollmentTable;
     private JComboBox<String> cmbEnrollStudent;
     private JComboBox<String> cmbEnrollCourse;
-    private JTextField txtSemester;
+    private JComboBox<String> cmbSemester;
     private JTextField txtNumericGrade;
 
     // Transcript tab components
     private JComboBox<String> cmbTranscriptStudent;
     private JTextArea txtTranscriptArea;
+
+    // Backing lists for searchable dropdowns
+    private final java.util.List<String> allStudentLabels = new java.util.ArrayList<>();
+    private final java.util.List<String> allCourseLabels = new java.util.ArrayList<>();
 
     public MainFrame(StudentRecordService service) {
         this.service = service;
@@ -259,10 +263,17 @@ public class MainFrame extends JFrame {
         // Top enrollment form
         JPanel enrollPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
         enrollPanel.setOpaque(false);
-        enrollPanel.setBorder(BorderFactory.createTitledBorder("Enroll Student in Course"));
-        cmbEnrollStudent = new JComboBox<>();
-        cmbEnrollCourse = new JComboBox<>();
-        txtSemester = new JTextField("2026-1st Sem", 12);
+        enrollPanel.setBorder(BorderFactory.createTitledBorder("Enroll Student in Course (Type in dropdown to search)"));
+        cmbEnrollStudent = createSearchableComboBox(allStudentLabels);
+        cmbEnrollCourse = createSearchableComboBox(allCourseLabels);
+        cmbSemester = new JComboBox<>(new String[]{
+                "2026 - 1st Semester",
+                "2026 - 2nd Semester",
+                "2026 - 3rd Term (Trimester)",
+                "2026 - 4th Term (Quarter)",
+                "2026 - Midyear / Summer"
+        });
+        cmbSemester.setEditable(true);
         JButton btnEnroll = createStyledButton("Enroll Student", PRIMARY_BTN);
         btnEnroll.addActionListener(e -> handleEnroll());
 
@@ -271,7 +282,7 @@ public class MainFrame extends JFrame {
         enrollPanel.add(new JLabel("Course:"));
         enrollPanel.add(cmbEnrollCourse);
         enrollPanel.add(new JLabel("Semester:"));
-        enrollPanel.add(txtSemester);
+        enrollPanel.add(cmbSemester);
         enrollPanel.add(btnEnroll);
         panel.add(enrollPanel, BorderLayout.NORTH);
 
@@ -311,7 +322,7 @@ public class MainFrame extends JFrame {
 
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
         top.setOpaque(false);
-        cmbTranscriptStudent = new JComboBox<>();
+        cmbTranscriptStudent = createSearchableComboBox(allStudentLabels);
         JButton btnGenerate = createStyledButton("Generate Transcript", PRIMARY_BTN);
         JButton btnExportPdf = createStyledButton("Export to PDF", NEUTRAL_BTN);
         btnGenerate.addActionListener(e -> handleGenerateTranscript());
@@ -468,13 +479,15 @@ public class MainFrame extends JFrame {
     }
 
     private void handleEnroll() {
-        if (cmbEnrollStudent.getSelectedItem() == null || cmbEnrollCourse.getSelectedItem() == null) {
-            showError("Please ensure at least one student and one course exist.");
+        String studentVal = getComboText(cmbEnrollStudent);
+        String courseVal = getComboText(cmbEnrollCourse);
+        if (studentVal.isEmpty() || courseVal.isEmpty()) {
+            showError("Please select or type a valid student and course.");
             return;
         }
-        String studentId = extractCode((String) cmbEnrollStudent.getSelectedItem());
-        String courseCode = extractCode((String) cmbEnrollCourse.getSelectedItem());
-        String semester = txtSemester.getText().trim();
+        String studentId = extractCode(studentVal);
+        String courseCode = extractCode(courseVal);
+        String semester = getComboText(cmbSemester);
         try {
             service.enrollStudent(studentId, courseCode, semester);
             refreshAllData();
@@ -521,11 +534,12 @@ public class MainFrame extends JFrame {
     }
 
     private void handleGenerateTranscript() {
-        if (cmbTranscriptStudent.getSelectedItem() == null) {
+        String studentVal = getComboText(cmbTranscriptStudent);
+        if (studentVal.isEmpty()) {
             showError("No student selected.");
             return;
         }
-        String studentId = extractCode((String) cmbTranscriptStudent.getSelectedItem());
+        String studentId = extractCode(studentVal);
         try {
             String transcript = service.generateTranscript(studentId);
             txtTranscriptArea.setText(transcript);
@@ -536,11 +550,12 @@ public class MainFrame extends JFrame {
     }
 
     private void handleExportTranscriptPdf() {
-        if (cmbTranscriptStudent.getSelectedItem() == null) {
+        String studentVal = getComboText(cmbTranscriptStudent);
+        if (studentVal.isEmpty()) {
             showError("No student selected.");
             return;
         }
-        String studentId = extractCode((String) cmbTranscriptStudent.getSelectedItem());
+        String studentId = extractCode(studentVal);
         Path target = Path.of("exports", "transcript_" + studentId + ".pdf");
         try {
             Path saved = service.exportTranscriptToPdf(studentId, target);
@@ -651,22 +666,73 @@ public class MainFrame extends JFrame {
 
     private void refreshCombos() {
         try {
-            cmbEnrollStudent.removeAllItems();
-            cmbTranscriptStudent.removeAllItems();
-            List<Student> students = service.getAllStudents();
-            for (Student s : students) {
-                String label = s.getStudentId() + " - " + s.getFullName();
-                cmbEnrollStudent.addItem(label);
-                cmbTranscriptStudent.addItem(label);
+            allStudentLabels.clear();
+            for (Student s : service.getAllStudents()) {
+                allStudentLabels.add(s.getStudentId() + " - " + s.getFullName());
             }
+            populateCombo(cmbEnrollStudent, allStudentLabels);
+            populateCombo(cmbTranscriptStudent, allStudentLabels);
 
-            cmbEnrollCourse.removeAllItems();
+            allCourseLabels.clear();
             for (Course c : service.getAllCourses()) {
-                cmbEnrollCourse.addItem(c.getCourseCode() + " - " + c.getTitle());
+                allCourseLabels.add(c.getCourseCode() + " - " + c.getTitle());
             }
+            populateCombo(cmbEnrollCourse, allCourseLabels);
         } catch (StudentRecordException ex) {
             showError(ex.getMessage());
         }
+    }
+
+    private JComboBox<String> createSearchableComboBox(java.util.List<String> backingList) {
+        JComboBox<String> combo = new JComboBox<>();
+        combo.setEditable(true);
+        combo.setPreferredSize(new Dimension(220, 28));
+        JTextField editor = (JTextField) combo.getEditor().getEditorComponent();
+        editor.addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override
+            public void keyReleased(java.awt.event.KeyEvent e) {
+                int code = e.getKeyCode();
+                if (code == java.awt.event.KeyEvent.VK_UP || code == java.awt.event.KeyEvent.VK_DOWN
+                        || code == java.awt.event.KeyEvent.VK_ENTER || code == java.awt.event.KeyEvent.VK_ESCAPE) {
+                    return;
+                }
+                SwingUtilities.invokeLater(() -> filterComboBox(combo, backingList, editor.getText()));
+            }
+        });
+        return combo;
+    }
+
+    private void filterComboBox(JComboBox<String> combo, java.util.List<String> backingList, String query) {
+        String q = query == null ? "" : query.trim().toLowerCase();
+        DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+        for (String item : backingList) {
+            if (q.isEmpty() || item.toLowerCase().contains(q)) {
+                model.addElement(item);
+            }
+        }
+        combo.setModel(model);
+        combo.getEditor().setItem(query);
+        if (model.getSize() > 0 && !q.isEmpty()) {
+            combo.showPopup();
+        } else {
+            combo.hidePopup();
+        }
+    }
+
+    private void populateCombo(JComboBox<String> combo, java.util.List<String> items) {
+        DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+        for (String item : items) {
+            model.addElement(item);
+        }
+        combo.setModel(model);
+        if (model.getSize() > 0) {
+            combo.setSelectedIndex(0);
+        }
+    }
+
+    private String getComboText(JComboBox<String> combo) {
+        Object val = combo.isEditable() ? combo.getEditor().getItem() : combo.getSelectedItem();
+        return val == null ? "" : val.toString().trim();
     }
 
     private String extractCode(String comboLabel) {
