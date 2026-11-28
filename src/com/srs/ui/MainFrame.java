@@ -6,6 +6,7 @@ import com.srs.model.Enrollment;
 import com.srs.model.GraduateStudent;
 import com.srs.model.Student;
 import com.srs.model.UndergraduateStudent;
+import com.srs.repository.DatabaseManager;
 import com.srs.service.StudentRecordService;
 
 import javax.swing.*;
@@ -16,6 +17,8 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,10 +30,12 @@ public class MainFrame extends JFrame {
     private static final String CARD_COURSES = "COURSES";
     private static final String CARD_ENROLLMENTS = "ENROLLMENTS";
     private static final String CARD_TRANSCRIPT = "TRANSCRIPT";
+    private static final String CARD_SETTINGS = "SETTINGS";
 
     private final StudentRecordService service;
+    private final DatabaseManager dbManager;
     private final CardLayout cardLayout = new CardLayout();
-    private final JPanel contentCards = new JPanel(cardLayout);
+    private JPanel contentCards = new JPanel(cardLayout);
     private JLabel lblPageTitle;
     private JLabel lblPageSubtitle;
 
@@ -73,8 +78,9 @@ public class MainFrame extends JFrame {
     private final List<String> allStudentLabels = new ArrayList<>();
     private final List<String> allCourseLabels = new ArrayList<>();
 
-    public MainFrame(StudentRecordService service) {
+    public MainFrame(StudentRecordService service, DatabaseManager dbManager) {
         this.service = service;
+        this.dbManager = dbManager;
         setTitle("Student Record System — University Academic Portal");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1160, 740);
@@ -82,13 +88,16 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
         setIconImage(createAppIcon());
 
-        initUI();
+        initUI(CARD_STUDENTS);
         refreshAllData();
     }
 
-    private void initUI() {
+    private void initUI(String initialCard) {
+        navButtons.clear();
+        contentCards = new JPanel(cardLayout);
+
         JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(Theme.PAGE_BG);
+        root.setBackground(Theme.pageBg());
 
         // Left University Sidebar
         JPanel sidebar = createSidebar();
@@ -96,21 +105,21 @@ public class MainFrame extends JFrame {
 
         // Right Main Area (Top Bar + Cards)
         JPanel mainArea = new JPanel(new BorderLayout(0, 0));
-        mainArea.setBackground(Theme.PAGE_BG);
+        mainArea.setBackground(Theme.pageBg());
 
         JPanel topBar = new JPanel(new BorderLayout());
-        topBar.setBackground(Color.WHITE);
+        topBar.setBackground(Theme.topBarBg());
         topBar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER_COLOR),
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.borderColor()),
                 new EmptyBorder(16, 24, 16, 24)
         ));
         lblPageTitle = new JLabel("Student Directory");
         lblPageTitle.setFont(Theme.FONT_TITLE);
-        lblPageTitle.setForeground(Theme.TEXT_PRIMARY);
+        lblPageTitle.setForeground(Theme.textPrimary());
 
         lblPageSubtitle = new JLabel("Register, search, and manage undergraduate and graduate students.");
         lblPageSubtitle.setFont(Theme.FONT_SUBTITLE);
-        lblPageSubtitle.setForeground(Theme.TEXT_MUTED);
+        lblPageSubtitle.setForeground(Theme.textMuted());
 
         JPanel titleBox = new JPanel(new GridLayout(2, 1, 0, 2));
         titleBox.setOpaque(false);
@@ -118,20 +127,28 @@ public class MainFrame extends JFrame {
         titleBox.add(lblPageSubtitle);
         topBar.add(titleBox, BorderLayout.WEST);
 
-        contentCards.setBackground(Theme.PAGE_BG);
+        contentCards.setBackground(Theme.pageBg());
         contentCards.setBorder(new EmptyBorder(18, 22, 18, 22));
         contentCards.add(createStudentsPanel(), CARD_STUDENTS);
         contentCards.add(createCoursesPanel(), CARD_COURSES);
         contentCards.add(createEnrollmentPanel(), CARD_ENROLLMENTS);
         contentCards.add(createTranscriptPanel(), CARD_TRANSCRIPT);
+        contentCards.add(createSettingsPanel(), CARD_SETTINGS);
 
         mainArea.add(topBar, BorderLayout.NORTH);
         mainArea.add(contentCards, BorderLayout.CENTER);
         root.add(mainArea, BorderLayout.CENTER);
 
         setContentPane(root);
-        switchSection(CARD_STUDENTS, "Student Directory",
-                "Register, search, and manage undergraduate and graduate students.");
+        if (CARD_SETTINGS.equals(initialCard)) {
+            switchSection(CARD_SETTINGS, "Settings & Backup",
+                    "Customize appearance (Light/Dark mode) and create contingency database backups.");
+        } else {
+            switchSection(CARD_STUDENTS, "Student Directory",
+                    "Register, search, and manage undergraduate and graduate students.");
+        }
+        revalidate();
+        repaint();
     }
 
     private JPanel createSidebar() {
@@ -171,6 +188,18 @@ public class MainFrame extends JFrame {
                 "Preview academic standing and export official transcripts to PDF.");
 
         sidebar.add(menu, BorderLayout.CENTER);
+
+        // Bottom Settings Navigation
+        JPanel bottomMenu = new JPanel();
+        bottomMenu.setOpaque(false);
+        bottomMenu.setLayout(new BoxLayout(bottomMenu, BoxLayout.Y_AXIS));
+        bottomMenu.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(30, 41, 59)),
+                new EmptyBorder(12, 0, 0, 0)
+        ));
+        addNavItem(bottomMenu, "Settings", CARD_SETTINGS, "Settings & Backup",
+                "Customize appearance (Light/Dark mode) and create contingency database backups.");
+        sidebar.add(bottomMenu, BorderLayout.SOUTH);
         return sidebar;
     }
 
@@ -228,7 +257,7 @@ public class MainFrame extends JFrame {
             }
         });
         JScrollPane tableScroll = new JScrollPane(studentTable);
-        tableScroll.setBorder(new LineBorder(Theme.BORDER_COLOR, 1));
+        tableScroll.setBorder(new LineBorder(Theme.borderColor(), 1));
         tableCard.add(tableScroll, BorderLayout.CENTER);
         panel.add(tableCard, BorderLayout.CENTER);
 
@@ -317,7 +346,7 @@ public class MainFrame extends JFrame {
             }
         });
         JScrollPane scroll = new JScrollPane(courseTable);
-        scroll.setBorder(new LineBorder(Theme.BORDER_COLOR, 1));
+        scroll.setBorder(new LineBorder(Theme.borderColor(), 1));
         tableCard.add(scroll, BorderLayout.CENTER);
         panel.add(tableCard, BorderLayout.CENTER);
 
@@ -428,7 +457,7 @@ public class MainFrame extends JFrame {
         };
         enrollmentTable = Theme.createTable(enrollmentTableModel);
         JScrollPane scroll = new JScrollPane(enrollmentTable);
-        scroll.setBorder(new LineBorder(Theme.BORDER_COLOR, 1));
+        scroll.setBorder(new LineBorder(Theme.borderColor(), 1));
         tableCard.add(scroll, BorderLayout.CENTER);
         panel.add(tableCard, BorderLayout.CENTER);
 
@@ -488,10 +517,111 @@ public class MainFrame extends JFrame {
         txtTranscriptPreview.setFont(Theme.FONT_REGULAR);
         txtTranscriptPreview.setBackground(Color.WHITE);
         JScrollPane scroll = new JScrollPane(txtTranscriptPreview);
-        scroll.setBorder(new LineBorder(Theme.BORDER_COLOR, 1));
+        scroll.setBorder(new LineBorder(Theme.borderColor(), 1));
         previewCard.add(scroll, BorderLayout.CENTER);
         panel.add(previewCard, BorderLayout.CENTER);
         return panel;
+    }
+
+    private JPanel createSettingsPanel() {
+        JPanel panel = new JPanel(new BorderLayout(0, 16));
+        panel.setOpaque(false);
+
+        JPanel stack = new JPanel();
+        stack.setOpaque(false);
+        stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
+
+        // Appearance / Dark Mode Card
+        JPanel appearanceCard = Theme.createCard();
+        appearanceCard.setLayout(new BorderLayout(16, 8));
+        appearanceCard.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
+
+        JPanel appText = new JPanel(new GridLayout(2, 1, 0, 4));
+        appText.setOpaque(false);
+        JLabel lblAppTitle = new JLabel("Appearance & Theme");
+        lblAppTitle.setFont(Theme.FONT_BOLD);
+        lblAppTitle.setForeground(Theme.textPrimary());
+        JLabel lblAppDesc = new JLabel("Switch between clean Light Mode and eye-friendly Dark Mode.");
+        lblAppDesc.setFont(Theme.FONT_SUBTITLE);
+        lblAppDesc.setForeground(Theme.textMuted());
+        appText.add(lblAppTitle);
+        appText.add(lblAppDesc);
+
+        JButton btnToggleDark = Theme.createButton(
+                Theme.isDarkMode() ? "Switch to Light Mode" : "Switch to Dark Mode",
+                Theme.PRIMARY_BTN, Theme.PRIMARY_HOVER);
+        btnToggleDark.addActionListener(e -> {
+            Theme.setDarkMode(!Theme.isDarkMode());
+            Theme.init();
+            initUI(CARD_SETTINGS);
+            refreshAllData();
+        });
+        JPanel appBtnWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 8));
+        appBtnWrap.setOpaque(false);
+        appBtnWrap.add(btnToggleDark);
+
+        appearanceCard.add(appText, BorderLayout.CENTER);
+        appearanceCard.add(appBtnWrap, BorderLayout.EAST);
+
+        // Database Contingency Backup Card
+        JPanel backupCard = Theme.createCard();
+        backupCard.setLayout(new BorderLayout(16, 8));
+        backupCard.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
+
+        JPanel bakText = new JPanel(new GridLayout(2, 1, 0, 4));
+        bakText.setOpaque(false);
+        JLabel lblBakTitle = new JLabel("Database Contingency Backup");
+        lblBakTitle.setFont(Theme.FONT_BOLD);
+        lblBakTitle.setForeground(Theme.textPrimary());
+        JLabel lblBakDesc = new JLabel("Create a full backup copy of student_records.db in backups/ or choose a custom location.");
+        lblBakDesc.setFont(Theme.FONT_SUBTITLE);
+        lblBakDesc.setForeground(Theme.textMuted());
+        bakText.add(lblBakTitle);
+        bakText.add(lblBakDesc);
+
+        JPanel bakBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
+        bakBtns.setOpaque(false);
+        JButton btnQuickBackup = Theme.createButton("Backup Full Database", Theme.SUCCESS_BTN, Theme.SUCCESS_HOVER);
+        JButton btnSaveAsBackup = Theme.createButton("Save Backup As...", Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
+        btnQuickBackup.addActionListener(e -> handleQuickBackup());
+        btnSaveAsBackup.addActionListener(e -> handleSaveAsBackup());
+        bakBtns.add(btnQuickBackup);
+        bakBtns.add(btnSaveAsBackup);
+
+        backupCard.add(bakText, BorderLayout.CENTER);
+        backupCard.add(bakBtns, BorderLayout.EAST);
+
+        stack.add(appearanceCard);
+        stack.add(Box.createVerticalStrut(14));
+        stack.add(backupCard);
+        panel.add(stack, BorderLayout.NORTH);
+        return panel;
+    }
+
+    private void handleQuickBackup() {
+        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        Path target = Path.of("backups", "student_records_backup_" + stamp + ".db");
+        try {
+            Path saved = dbManager.backupDatabase(target);
+            showInfo("Full database backup saved to:\n" + saved.toAbsolutePath());
+        } catch (StudentRecordException ex) {
+            showError(ex.getMessage());
+        }
+    }
+
+    private void handleSaveAsBackup() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Save Database Backup");
+        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        chooser.setSelectedFile(new java.io.File("student_records_backup_" + stamp + ".db"));
+        if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+            try {
+                Path saved = dbManager.backupDatabase(chooser.getSelectedFile().toPath());
+                showInfo("Full database backup saved to:\n" + saved.toAbsolutePath());
+            } catch (StudentRecordException ex) {
+                showError(ex.getMessage());
+            }
+        }
     }
 
     private void addFormRow(JPanel form, GridBagConstraints gbc, int row,
@@ -936,12 +1066,25 @@ public class MainFrame extends JFrame {
     }
 
     /**
-     * Custom-painted sidebar navigation button with active & hover highlight.
+     * Custom-painted sidebar navigation button with smooth Framer-like hover & active highlight.
      */
     private static class NavButton extends JButton {
         private final String cardKey;
         private boolean active = false;
-        private boolean hovered = false;
+        private float hoverProgress = 0f;
+        private boolean targetHover = false;
+        private final Timer animTimer = new Timer(16, e -> {
+            float step = 0.16f;
+            if (targetHover && hoverProgress < 1f) {
+                hoverProgress = Math.min(1f, hoverProgress + step);
+                repaint();
+            } else if (!targetHover && hoverProgress > 0f) {
+                hoverProgress = Math.max(0f, hoverProgress - step);
+                repaint();
+            } else {
+                ((Timer) e.getSource()).stop();
+            }
+        });
 
         NavButton(String text, String cardKey) {
             super(text);
@@ -961,14 +1104,14 @@ public class MainFrame extends JFrame {
             addMouseListener(new java.awt.event.MouseAdapter() {
                 @Override
                 public void mouseEntered(java.awt.event.MouseEvent e) {
-                    hovered = true;
-                    repaint();
+                    targetHover = true;
+                    if (!animTimer.isRunning()) animTimer.start();
                 }
 
                 @Override
                 public void mouseExited(java.awt.event.MouseEvent e) {
-                    hovered = false;
-                    repaint();
+                    targetHover = false;
+                    if (!animTimer.isRunning()) animTimer.start();
                 }
             });
         }
@@ -987,8 +1130,8 @@ public class MainFrame extends JFrame {
             if (active) {
                 g2.setColor(Theme.SIDEBAR_ACTIVE);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-            } else if (hovered) {
-                g2.setColor(Theme.SIDEBAR_HOVER);
+            } else if (hoverProgress > 0f) {
+                g2.setColor(Theme.lerpColor(Theme.SIDEBAR_BG, Theme.SIDEBAR_HOVER, hoverProgress));
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
             }
             g2.dispose();

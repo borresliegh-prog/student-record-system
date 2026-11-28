@@ -143,4 +143,14 @@ class StudentRecordSystemTest {
         assertEquals("Introduction to Computing", updated.getTitle());
         assertEquals(4, updated.getCredits());
     }
+
+    @Test
+    void testDatabaseBackup() throws Exception {
+        Path dbFile = tempDir.resolve("test_records.db");
+        DatabaseManager dbManager = new DatabaseManager(dbFile.toString());
+        Path backupFile = tempDir.resolve("backups").resolve("backup_test.db");
+        dbManager.backupDatabase(backupFile);
+        assertTrue(Files.exists(backupFile));
+        assertTrue(Files.size(backupFile) > 0);
+    }
 }

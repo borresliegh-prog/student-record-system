@@ -2,6 +2,10 @@ package com.srs.repository;
 
 import com.srs.exception.DataPersistenceException;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -11,10 +15,31 @@ import java.sql.Statement;
  * Manages SQLite JDBC connections and schema initialization.
  */
 public class DatabaseManager {
+    private final String dbFilePath;
     private final String jdbcUrl;
 
     public DatabaseManager(String dbFilePath) {
+        this.dbFilePath = dbFilePath;
         this.jdbcUrl = "jdbc:sqlite:" + dbFilePath;
+    }
+
+    /**
+     * Creates a full contingency backup copy of the SQLite database file.
+     */
+    public Path backupDatabase(Path targetFile) throws DataPersistenceException {
+        try {
+            Path source = Path.of(dbFilePath);
+            if (!Files.exists(source)) {
+                throw new DataPersistenceException("Database file not found: " + source, null);
+            }
+            if (targetFile.getParent() != null) {
+                Files.createDirectories(targetFile.getParent());
+            }
+            Files.copy(source, targetFile, StandardCopyOption.REPLACE_EXISTING);
+            return targetFile;
+        } catch (IOException e) {
+            throw new DataPersistenceException("Failed to backup database: " + e.getMessage(), e);
+        }
     }
 
     public Connection getConnection() throws DataPersistenceException {

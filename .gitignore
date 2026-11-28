@@ -8,8 +8,9 @@ bin/
 *.db-journal
 *.sqlite
 
-# Exported transcripts
+# Exported transcripts & database backups
 exports/
+backups/
 
 # IDE & OS files
 .idea/

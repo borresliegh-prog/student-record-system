@@ -47,7 +47,7 @@ public class Main {
             seedSampleDataIfEmpty(service);
 
             SwingUtilities.invokeLater(() -> {
-                MainFrame frame = new MainFrame(service);
+                MainFrame frame = new MainFrame(service, dbManager);
                 frame.setVisible(true);
             });
         } catch (StudentRecordException ex) {
