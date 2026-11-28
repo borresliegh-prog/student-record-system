@@ -11,6 +11,7 @@ import com.srs.model.Enrollment;
 import com.srs.model.Student;
 import com.srs.repository.Repository;
 import com.srs.repository.SqliteEnrollmentRepository;
+import com.srs.util.SimplePdfExporter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -233,6 +234,15 @@ public class StudentRecordService {
         }
         Files.writeString(targetFile, report, StandardCharsets.UTF_8);
         return targetFile;
+    }
+
+    /**
+     * Exports a student's transcript report to a PDF file using pure Java.
+     */
+    public Path exportTranscriptToPdf(String studentId, Path targetPdfFile)
+            throws StudentNotFoundException, DataPersistenceException, IOException {
+        String report = generateTranscript(studentId);
+        return SimplePdfExporter.writeTextAsPdf(report, targetPdfFile);
     }
 
     private void validateStudent(Student student) throws ValidationException {

@@ -1,5 +1,6 @@
 @echo off
 setlocal
+cd /d "%~dp0"
 if not exist out mkdir out
 dir /s /b src\*.java > sources.txt
 javac -cp "lib\*" -d out @sources.txt
@@ -9,4 +10,4 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-java -cp "out;lib\*" com.srs.Main
+start "" javaw -cp "out;lib\*" com.srs.Main

@@ -123,5 +123,12 @@ class StudentRecordSystemTest {
         assertTrue(content.contains("OFFICIAL ACADEMIC TRANSCRIPT"));
         assertTrue(content.contains("Dan Lee"));
         assertTrue(content.contains("4.00 / 4.00"));
+
+        Path exportedPdf = tempDir.resolve("dan_transcript.pdf");
+        service.exportTranscriptToPdf("S005", exportedPdf);
+        assertTrue(Files.exists(exportedPdf));
+        byte[] pdfBytes = Files.readAllBytes(exportedPdf);
+        String pdfHeader = new String(pdfBytes, 0, Math.min(8, pdfBytes.length));
+        assertTrue(pdfHeader.startsWith("%PDF-1.4"));
     }
 }
