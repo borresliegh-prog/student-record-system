@@ -109,6 +109,20 @@ public final class Theme {
         return lbl;
     }
 
+    public static void styleComboBox(JComboBox<String> combo) {
+        combo.setFont(FONT_REGULAR);
+        combo.setForeground(TEXT_PRIMARY);
+        combo.setBackground(Color.WHITE);
+        combo.setBorder(new LineBorder(new Color(203, 213, 225), 1, true));
+        combo.setPreferredSize(new Dimension(combo.getPreferredSize().width, 34));
+        if (combo.isEditable() && combo.getEditor().getEditorComponent() instanceof JTextField editor) {
+            editor.setFont(FONT_REGULAR);
+            editor.setForeground(TEXT_PRIMARY);
+            editor.setBackground(Color.WHITE);
+            editor.setBorder(new EmptyBorder(4, 8, 4, 8));
+        }
+    }
+
     public static JButton createButton(String text, Color bg, Color hoverBg) {
         JButton btn = new JButton(text) {
             private boolean hovered = false;

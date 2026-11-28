@@ -42,8 +42,8 @@ public class MainFrame extends JFrame {
     private JTextField txtStudentId;
     private JTextField txtStudentName;
     private JTextField txtStudentEmail;
-    private JTextField txtStudentProgram;
-    private JSpinner spnYearLevel;
+    private JComboBox<String> cmbStudentProgram;
+    private JComboBox<String> cmbYearLevel;
     private JComboBox<String> cmbStudentType;
     private JTextField txtStudentSearch;
 
@@ -62,6 +62,7 @@ public class MainFrame extends JFrame {
     private JComboBox<String> cmbSemester;
     private JTextField txtEnrollmentSearch;
     private JTextField txtNumericGrade;
+    private final List<Integer> displayedEnrollmentIds = new ArrayList<>();
 
     // Transcript tab components
     private JComboBox<String> cmbTranscriptStudent;
@@ -144,7 +145,7 @@ public class MainFrame extends JFrame {
         brand.setBorder(new EmptyBorder(0, 6, 22, 6));
 
         JLabel badge = new JLabel(new ImageIcon(createAppIcon().getScaledInstance(38, 38, Image.SCALE_SMOOTH)));
-        JLabel appName = new JLabel("<html><b>SRS Portal</b><br><span style='color:#94A3B8;font-size:10px;'>Academic Records</span></html>");
+        JLabel appName = new JLabel("<html><b>Student Record<br>System</b></html>");
         appName.setFont(Theme.FONT_SEMIBOLD);
         appName.setForeground(Color.WHITE);
         brand.add(badge, BorderLayout.WEST);
@@ -163,18 +164,12 @@ public class MainFrame extends JFrame {
                 "Add and manage academic subjects and credit units.");
         menu.add(Box.createVerticalStrut(6));
         addNavItem(menu, "Enrollments & Grades", CARD_ENROLLMENTS, "Enrollments & Grading",
-                "Enroll students per term and encode 0-100 grades (auto CHED 1.00-5.00).");
+                "Enroll students per term and encode 0-100 grades.");
         menu.add(Box.createVerticalStrut(6));
         addNavItem(menu, "Transcript & GWA", CARD_TRANSCRIPT, "Official Transcript & GWA",
                 "Preview academic standing and export official transcripts to PDF.");
 
         sidebar.add(menu, BorderLayout.CENTER);
-
-        // Footer
-        JLabel footer = new JLabel("<html><span style='color:#94A3B8;font-size:10px;'>CHED 1.00–5.00 Scale<br>Offline SQLite Database</span></html>");
-        footer.setFont(Theme.FONT_SUBTITLE);
-        footer.setBorder(new EmptyBorder(12, 8, 0, 8));
-        sidebar.add(footer, BorderLayout.SOUTH);
         return sidebar;
     }
 
@@ -249,15 +244,35 @@ public class MainFrame extends JFrame {
         txtStudentId = Theme.createTextField(14);
         txtStudentName = Theme.createTextField(18);
         txtStudentEmail = Theme.createTextField(18);
-        txtStudentProgram = Theme.createTextField(16);
-        spnYearLevel = new JSpinner(new SpinnerNumberModel(1, 1, 6, 1));
-        spnYearLevel.setFont(Theme.FONT_REGULAR);
+        cmbStudentProgram = new JComboBox<>(new String[]{
+                "BS Information Technology",
+                "BS Computer Science",
+                "BS Information Systems",
+                "BS Computer Engineering",
+                "BS Accountancy",
+                "BS Business Administration",
+                "BS Civil Engineering",
+                "BS Nursing",
+                "BS Psychology",
+                "BS Education",
+                "MS Computer Science",
+                "MS Information Technology",
+                "Master in Business Administration"
+        });
+        cmbStudentProgram.setEditable(true);
+        Theme.styleComboBox(cmbStudentProgram);
+
+        cmbYearLevel = new JComboBox<>(new String[]{
+                "1st Year", "2nd Year", "3rd Year", "4th Year", "5th Year"
+        });
+        Theme.styleComboBox(cmbYearLevel);
+
         cmbStudentType = new JComboBox<>(new String[]{UndergraduateStudent.TYPE, GraduateStudent.TYPE});
-        cmbStudentType.setFont(Theme.FONT_REGULAR);
+        Theme.styleComboBox(cmbStudentType);
 
         addFormRow(form, gbc, 0, "Student ID:", txtStudentId, "Full Name:", txtStudentName);
-        addFormRow(form, gbc, 1, "Email:", txtStudentEmail, "Program:", txtStudentProgram);
-        addFormRow(form, gbc, 2, "Year Level:", spnYearLevel, "Student Level:", cmbStudentType);
+        addFormRow(form, gbc, 1, "Email:", txtStudentEmail, "Program:", cmbStudentProgram);
+        addFormRow(form, gbc, 2, "Year Level:", cmbYearLevel, "Student Level:", cmbStudentType);
 
         JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         btnPanel.setOpaque(false);
@@ -368,8 +383,8 @@ public class MainFrame extends JFrame {
                 "2026 - 4th Term (Quarter)",
                 "2026 - Midyear / Summer"
         });
-        cmbSemester.setFont(Theme.FONT_REGULAR);
         cmbSemester.setEditable(true);
+        Theme.styleComboBox(cmbSemester);
         JButton btnEnroll = Theme.createButton("Enroll Student", Theme.PRIMARY_BTN, Theme.PRIMARY_HOVER);
         btnEnroll.addActionListener(e -> handleEnroll());
 
@@ -404,7 +419,7 @@ public class MainFrame extends JFrame {
         tableCard.add(filterBar, BorderLayout.NORTH);
 
         enrollmentTableModel = new DefaultTableModel(
-                new String[]{"ID", "Student ID", "Course", "Title", "Credits", "Semester", "Numeric", "Remark", "CHED (1.0-5.0)"}, 0) {
+                new String[]{"Student ID", "Full Name", "Course", "Title", "Credits", "Semester", "Numeric", "Remark", "CHED (1.0-5.0)"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -619,11 +634,11 @@ public class MainFrame extends JFrame {
 
     private void handleRecordGrade() {
         int row = enrollmentTable.getSelectedRow();
-        if (row < 0) {
+        if (row < 0 || row >= displayedEnrollmentIds.size()) {
             showError("Please select an enrollment row first.");
             return;
         }
-        int enrollmentId = (Integer) enrollmentTableModel.getValueAt(row, 0);
+        int enrollmentId = displayedEnrollmentIds.get(row);
         try {
             double grade = Double.parseDouble(txtNumericGrade.getText().trim());
             service.recordGrade(enrollmentId, grade);
@@ -639,11 +654,11 @@ public class MainFrame extends JFrame {
 
     private void handleDropEnrollment() {
         int row = enrollmentTable.getSelectedRow();
-        if (row < 0) {
+        if (row < 0 || row >= displayedEnrollmentIds.size()) {
             showError("Please select an enrollment row to drop.");
             return;
         }
-        int enrollmentId = (Integer) enrollmentTableModel.getValueAt(row, 0);
+        int enrollmentId = displayedEnrollmentIds.get(row);
         try {
             service.dropEnrollment(enrollmentId);
             refreshAllData();
@@ -693,8 +708,8 @@ public class MainFrame extends JFrame {
         String id = txtStudentId.getText().trim();
         String name = txtStudentName.getText().trim();
         String email = txtStudentEmail.getText().trim();
-        String program = txtStudentProgram.getText().trim();
-        int year = (Integer) spnYearLevel.getValue();
+        String program = getComboText(cmbStudentProgram);
+        int year = cmbYearLevel.getSelectedIndex() + 1;
         String type = (String) cmbStudentType.getSelectedItem();
 
         if (GraduateStudent.TYPE.equals(type)) {
@@ -709,8 +724,11 @@ public class MainFrame extends JFrame {
         txtStudentId.setText((String) studentTableModel.getValueAt(row, 0));
         txtStudentName.setText((String) studentTableModel.getValueAt(row, 1));
         txtStudentEmail.setText((String) studentTableModel.getValueAt(row, 2));
-        txtStudentProgram.setText((String) studentTableModel.getValueAt(row, 3));
-        spnYearLevel.setValue(studentTableModel.getValueAt(row, 4));
+        cmbStudentProgram.setSelectedItem(studentTableModel.getValueAt(row, 3));
+        int year = (Integer) studentTableModel.getValueAt(row, 4);
+        if (year >= 1 && year <= cmbYearLevel.getItemCount()) {
+            cmbYearLevel.setSelectedIndex(year - 1);
+        }
         cmbStudentType.setSelectedItem(studentTableModel.getValueAt(row, 5));
     }
 
@@ -718,8 +736,10 @@ public class MainFrame extends JFrame {
         txtStudentId.setText("");
         txtStudentName.setText("");
         txtStudentEmail.setText("");
-        txtStudentProgram.setText("");
-        spnYearLevel.setValue(1);
+        if (cmbStudentProgram.getItemCount() > 0) {
+            cmbStudentProgram.setSelectedIndex(0);
+        }
+        cmbYearLevel.setSelectedIndex(0);
         cmbStudentType.setSelectedIndex(0);
         studentTable.clearSelection();
     }
@@ -766,17 +786,27 @@ public class MainFrame extends JFrame {
     private void refreshEnrollmentTable(String filter) {
         try {
             enrollmentTableModel.setRowCount(0);
+            displayedEnrollmentIds.clear();
+
+            java.util.Map<String, String> studentNames = new java.util.HashMap<>();
+            for (Student s : service.getAllStudents()) {
+                studentNames.put(s.getStudentId(), s.getFullName());
+            }
+
             String query = filter == null ? "" : filter.toLowerCase();
             for (Enrollment e : service.getAllEnrollments()) {
+                String fullName = studentNames.getOrDefault(e.getStudentId(), "");
                 boolean matches = query.isEmpty()
                         || e.getStudentId().toLowerCase().contains(query)
+                        || fullName.toLowerCase().contains(query)
                         || e.getCourse().getCourseCode().toLowerCase().contains(query)
                         || e.getCourse().getTitle().toLowerCase().contains(query)
                         || e.getSemester().toLowerCase().contains(query);
                 if (matches) {
+                    displayedEnrollmentIds.add(e.getEnrollmentId());
                     enrollmentTableModel.addRow(new Object[]{
-                            e.getEnrollmentId(),
                             e.getStudentId(),
+                            fullName,
                             e.getCourse().getCourseCode(),
                             e.getCourse().getTitle(),
                             e.getCourse().getCredits(),
@@ -813,11 +843,10 @@ public class MainFrame extends JFrame {
 
     private JComboBox<String> createSearchableComboBox(List<String> backingList) {
         JComboBox<String> combo = new JComboBox<>();
-        combo.setFont(Theme.FONT_REGULAR);
         combo.setEditable(true);
-        combo.setPreferredSize(new Dimension(230, 32));
+        combo.setPreferredSize(new Dimension(230, 34));
+        Theme.styleComboBox(combo);
         JTextField editor = (JTextField) combo.getEditor().getEditorComponent();
-        editor.setFont(Theme.FONT_REGULAR);
         editor.addKeyListener(new java.awt.event.KeyAdapter() {
             @Override
             public void keyReleased(java.awt.event.KeyEvent e) {
