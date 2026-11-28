@@ -131,4 +131,16 @@ class StudentRecordSystemTest {
         String pdfHeader = new String(pdfBytes, 0, Math.min(8, pdfBytes.length));
         assertTrue(pdfHeader.startsWith("%PDF-1.4"));
     }
+
+    @Test
+    void testUpdateCourse() throws Exception {
+        service.addCourse(new Course("IT101", "Intro to Computing", 3));
+        service.updateCourse(new Course("IT101", "Introduction to Computing", 4));
+        Course updated = service.getAllCourses().stream()
+                .filter(c -> "IT101".equals(c.getCourseCode()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("Introduction to Computing", updated.getTitle());
+        assertEquals(4, updated.getCredits());
+    }
 }

@@ -60,6 +60,7 @@ public class MainFrame extends JFrame {
     private JComboBox<String> cmbEnrollStudent;
     private JComboBox<String> cmbEnrollCourse;
     private JComboBox<String> cmbSemester;
+    private JTextField txtEnrollmentSearch;
     private JTextField txtNumericGrade;
 
     // Transcript tab components
@@ -294,6 +295,11 @@ public class MainFrame extends JFrame {
             }
         };
         courseTable = Theme.createTable(courseTableModel);
+        courseTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && courseTable.getSelectedRow() >= 0) {
+                populateCourseFormFromSelection();
+            }
+        });
         JScrollPane scroll = new JScrollPane(courseTable);
         scroll.setBorder(new LineBorder(Theme.BORDER_COLOR, 1));
         tableCard.add(scroll, BorderLayout.CENTER);
@@ -324,11 +330,17 @@ public class MainFrame extends JFrame {
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         btns.setOpaque(false);
         JButton btnAddCourse = Theme.createButton("Add Course", Theme.PRIMARY_BTN, Theme.PRIMARY_HOVER);
+        JButton btnUpdateCourse = Theme.createButton("Update Selected", Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
         JButton btnDeleteCourse = Theme.createButton("Delete Selected", Theme.DANGER_BTN, Theme.DANGER_HOVER);
+        JButton btnClearCourse = Theme.createButton("Clear", Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
         btnAddCourse.addActionListener(e -> handleAddCourse());
+        btnUpdateCourse.addActionListener(e -> handleUpdateCourse());
         btnDeleteCourse.addActionListener(e -> handleDeleteCourse());
+        btnClearCourse.addActionListener(e -> clearCourseForm());
         btns.add(btnAddCourse);
+        btns.add(btnUpdateCourse);
         btns.add(btnDeleteCourse);
+        btns.add(btnClearCourse);
 
         formCard.add(form, BorderLayout.CENTER);
         formCard.add(btns, BorderLayout.SOUTH);
@@ -371,9 +383,26 @@ public class MainFrame extends JFrame {
         gbc.gridx = 6; gbc.weightx = 0; enrollCard.add(btnEnroll, gbc);
         panel.add(enrollCard, BorderLayout.NORTH);
 
-        // Center Table Card
+        // Center Table Card (with filter bar)
         JPanel tableCard = Theme.createCard();
-        tableCard.setLayout(new BorderLayout());
+        tableCard.setLayout(new BorderLayout(0, 10));
+
+        JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        filterBar.setOpaque(false);
+        txtEnrollmentSearch = Theme.createTextField(22);
+        JButton btnFilterEnroll = Theme.createButton("Filter", Theme.PRIMARY_BTN, Theme.PRIMARY_HOVER);
+        JButton btnClearEnroll = Theme.createButton("Show All", Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
+        btnFilterEnroll.addActionListener(e -> refreshEnrollmentTable(txtEnrollmentSearch.getText().trim()));
+        btnClearEnroll.addActionListener(e -> {
+            txtEnrollmentSearch.setText("");
+            refreshEnrollmentTable("");
+        });
+        filterBar.add(Theme.createFieldLabel("Filter Enrollments (Student ID / Course / Semester):"));
+        filterBar.add(txtEnrollmentSearch);
+        filterBar.add(btnFilterEnroll);
+        filterBar.add(btnClearEnroll);
+        tableCard.add(filterBar, BorderLayout.NORTH);
+
         enrollmentTableModel = new DefaultTableModel(
                 new String[]{"ID", "Student ID", "Course", "Title", "Credits", "Semester", "Numeric", "Remark", "CHED (1.0-5.0)"}, 0) {
             @Override
@@ -513,13 +542,40 @@ public class MainFrame extends JFrame {
             String title = txtCourseTitle.getText().trim();
             int credits = (Integer) spnCourseCredits.getValue();
             service.addCourse(new Course(code, title, credits));
-            txtCourseCode.setText("");
-            txtCourseTitle.setText("");
+            clearCourseForm();
             refreshAllData();
             showInfo("Course added successfully.");
         } catch (StudentRecordException ex) {
             showError(ex.getMessage());
         }
+    }
+
+    private void handleUpdateCourse() {
+        try {
+            String code = txtCourseCode.getText().trim().toUpperCase();
+            String title = txtCourseTitle.getText().trim();
+            int credits = (Integer) spnCourseCredits.getValue();
+            service.updateCourse(new Course(code, title, credits));
+            refreshAllData();
+            showInfo("Course updated successfully.");
+        } catch (StudentRecordException ex) {
+            showError(ex.getMessage());
+        }
+    }
+
+    private void populateCourseFormFromSelection() {
+        int row = courseTable.getSelectedRow();
+        if (row < 0) return;
+        txtCourseCode.setText((String) courseTableModel.getValueAt(row, 0));
+        txtCourseTitle.setText((String) courseTableModel.getValueAt(row, 1));
+        spnCourseCredits.setValue(courseTableModel.getValueAt(row, 2));
+    }
+
+    private void clearCourseForm() {
+        txtCourseCode.setText("");
+        txtCourseTitle.setText("");
+        spnCourseCredits.setValue(3);
+        courseTable.clearSelection();
     }
 
     private void handleDeleteCourse() {
@@ -671,7 +727,7 @@ public class MainFrame extends JFrame {
     private void refreshAllData() {
         refreshStudentTable(txtStudentSearch != null ? txtStudentSearch.getText().trim() : "");
         refreshCourseTable();
-        refreshEnrollmentTable();
+        refreshEnrollmentTable(txtEnrollmentSearch != null ? txtEnrollmentSearch.getText().trim() : "");
         refreshCombos();
     }
 
@@ -707,21 +763,29 @@ public class MainFrame extends JFrame {
         }
     }
 
-    private void refreshEnrollmentTable() {
+    private void refreshEnrollmentTable(String filter) {
         try {
             enrollmentTableModel.setRowCount(0);
+            String query = filter == null ? "" : filter.toLowerCase();
             for (Enrollment e : service.getAllEnrollments()) {
-                enrollmentTableModel.addRow(new Object[]{
-                        e.getEnrollmentId(),
-                        e.getStudentId(),
-                        e.getCourse().getCourseCode(),
-                        e.getCourse().getTitle(),
-                        e.getCourse().getCredits(),
-                        e.getSemester(),
-                        e.hasGrade() ? String.format("%.2f", e.getNumericGrade()) : "N/A",
-                        e.getLetterGrade(),
-                        e.hasGrade() ? String.format("%.2f", e.getGradePoints()) : "N/A"
-                });
+                boolean matches = query.isEmpty()
+                        || e.getStudentId().toLowerCase().contains(query)
+                        || e.getCourse().getCourseCode().toLowerCase().contains(query)
+                        || e.getCourse().getTitle().toLowerCase().contains(query)
+                        || e.getSemester().toLowerCase().contains(query);
+                if (matches) {
+                    enrollmentTableModel.addRow(new Object[]{
+                            e.getEnrollmentId(),
+                            e.getStudentId(),
+                            e.getCourse().getCourseCode(),
+                            e.getCourse().getTitle(),
+                            e.getCourse().getCredits(),
+                            e.getSemester(),
+                            e.hasGrade() ? String.format("%.2f", e.getNumericGrade()) : "N/A",
+                            e.getLetterGrade(),
+                            e.hasGrade() ? String.format("%.2f", e.getGradePoints()) : "N/A"
+                    });
+                }
             }
         } catch (StudentRecordException ex) {
             showError(ex.getMessage());

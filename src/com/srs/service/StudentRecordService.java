@@ -88,6 +88,14 @@ public class StudentRecordService {
         courseRepo.save(course);
     }
 
+    public void updateCourse(Course course) throws ValidationException, CourseNotFoundException, DataPersistenceException {
+        validateCourse(course);
+        if (courseRepo.findById(course.getCourseCode()).isEmpty()) {
+            throw new CourseNotFoundException("Course not found: " + course.getCourseCode());
+        }
+        courseRepo.update(course);
+    }
+
     public void deleteCourse(String courseCode) throws CourseNotFoundException, DataPersistenceException {
         if (!courseRepo.deleteById(courseCode)) {
             throw new CourseNotFoundException("Course not found: " + courseCode);

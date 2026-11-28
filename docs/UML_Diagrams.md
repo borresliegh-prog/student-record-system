@@ -111,9 +111,23 @@ classDiagram
         +updateStudent(Student student) void
         +deleteStudent(String studentId) void
         +addCourse(Course course) void
+        +updateCourse(Course course) void
+        +deleteCourse(String courseCode) void
         +enrollStudent(String studentId, String courseCode, String semester) Enrollment
         +recordGrade(int enrollmentId, double numericGrade) void
         +generateTranscript(String studentId) String
+        +exportTranscriptToPdf(String studentId, Path targetPdfFile) Path
+    }
+
+    class SimplePdfExporter {
+        +writeTextAsPdf(String text, Path targetFile)$ Path
+    }
+
+    class Theme {
+        +init()$ void
+        +createCard()$ JPanel
+        +createButton(String text, Color bg, Color hover)$ JButton
+        +createTable(DefaultTableModel model)$ JTable
     }
 
     class MainFrame {
@@ -130,7 +144,9 @@ classDiagram
     Enrollment "0..*" --> "1" Course : references
     StudentRecordService --> Repository : uses
     StudentRecordService --> GpaCalculator : uses
+    StudentRecordService --> SimplePdfExporter : exports PDF
     MainFrame --> StudentRecordService : calls
+    MainFrame --> Theme : styled by
 ```
 
 ---
