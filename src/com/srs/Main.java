@@ -62,54 +62,80 @@ public class Main {
             return;
         }
 
-        // Sample Philippine University Students (FEU/CHED-style BSIT, BSCS, MSCS)
+        // 8 Sample Philippine University Students
         service.registerStudent(new UndergraduateStudent(
                 "2026-1001", "Althea Marie Villanueva", "althea.villanueva@univ.edu.ph", "BS Information Technology", 2));
         service.registerStudent(new UndergraduateStudent(
                 "2026-1002", "Marco Paolo Mendoza", "marco.mendoza@univ.edu.ph", "BS Computer Science", 3));
         service.registerStudent(new UndergraduateStudent(
                 "2026-1003", "Kyla Denise Bautista", "kyla.bautista@univ.edu.ph", "BS Information Technology", 1));
+        service.registerStudent(new UndergraduateStudent(
+                "2026-1004", "Joshua Gabriel Navarro", "joshua.navarro@univ.edu.ph", "BS Information Systems", 2));
+        service.registerStudent(new UndergraduateStudent(
+                "2026-1005", "Bianca Isabel Mercado", "bianca.mercado@univ.edu.ph", "BS Accountancy", 3));
+        service.registerStudent(new UndergraduateStudent(
+                "2026-1006", "Christian Lloyd Ramos", "christian.ramos@univ.edu.ph", "BS Computer Engineering", 4));
+        service.registerStudent(new UndergraduateStudent(
+                "2026-1007", "Samantha Nicole Aquino", "samantha.aquino@univ.edu.ph", "BS Nursing", 2));
         service.registerStudent(new GraduateStudent(
                 "2026-2001", "Rafael Antonio Soriano", "rafael.soriano@univ.edu.ph", "MS Computer Science", 1));
 
-        // Sample Philippine University Courses
+        // 10 Sample Philippine University Courses
         service.addCourse(new Course("CCS0001", "Introduction to Computing", 3));
         service.addCourse(new Course("CCS0003", "Computer Programming 1", 3));
         service.addCourse(new Course("CCS0021", "Information Management", 3));
+        service.addCourse(new Course("IT0011", "Networking & Data Comm", 3));
+        service.addCourse(new Course("CS0025", "Data Structures & Algorithms", 3));
         service.addCourse(new Course("GED0001", "Purposive Communication", 3));
-        service.addCourse(new Course("GED0011", "Science, Technology, and Society", 3));
-        service.addCourse(new Course("MCS701", "Advanced Algorithms and Complexity", 3));
+        service.addCourse(new Course("GED0011", "Science, Technology, & Society", 3));
+        service.addCourse(new Course("GED0019", "Understanding the Self", 3));
+        service.addCourse(new Course("ACT0010", "Financial Accounting", 3));
+        service.addCourse(new Course("MCS701", "Advanced Algorithms & Complexity", 3));
 
-        // Althea (Dean's List - 1.25 GWA)
-        Enrollment a1 = service.enrollStudent("2026-1001", "CCS0001", "2026 - 1st Semester");
-        Enrollment a2 = service.enrollStudent("2026-1001", "CCS0003", "2026 - 1st Semester");
-        Enrollment a3 = service.enrollStudent("2026-1001", "GED0001", "2026 - 1st Semester");
-        Enrollment a4 = service.enrollStudent("2026-1001", "CCS0021", "2026 - 2nd Semester");
-        service.recordGrade(a1.getEnrollmentId(), 97.5);
-        service.recordGrade(a2.getEnrollmentId(), 94.0);
-        service.recordGrade(a3.getEnrollmentId(), 91.5);
-        service.recordGrade(a4.getEnrollmentId(), 95.0);
+        // Althea (Dean's List)
+        enrollAndGrade(service, "2026-1001", "CCS0001", "2026 - 1st Semester", 97.5);
+        enrollAndGrade(service, "2026-1001", "CCS0003", "2026 - 1st Semester", 94.0);
+        enrollAndGrade(service, "2026-1001", "GED0001", "2026 - 1st Semester", 91.5);
+        enrollAndGrade(service, "2026-1001", "CCS0021", "2026 - 2nd Semester", 95.0);
+        enrollAndGrade(service, "2026-1001", "IT0011", "2026 - 2nd Semester", 93.0);
 
-        // Marco (Good Standing - 2.00 GWA)
-        Enrollment m1 = service.enrollStudent("2026-1002", "CCS0001", "2026 - 1st Semester");
-        Enrollment m2 = service.enrollStudent("2026-1002", "CCS0021", "2026 - 1st Semester");
-        Enrollment m3 = service.enrollStudent("2026-1002", "GED0011", "2026 - 1st Semester");
-        service.recordGrade(m1.getEnrollmentId(), 86.0);
-        service.recordGrade(m2.getEnrollmentId(), 83.5);
-        service.recordGrade(m3.getEnrollmentId(), 89.0);
+        // Marco (Good Standing)
+        enrollAndGrade(service, "2026-1002", "CCS0001", "2026 - 1st Semester", 86.0);
+        enrollAndGrade(service, "2026-1002", "CCS0021", "2026 - 1st Semester", 83.5);
+        enrollAndGrade(service, "2026-1002", "CS0025", "2026 - 2nd Semester", 89.0);
+        enrollAndGrade(service, "2026-1002", "GED0011", "2026 - 2nd Semester", 87.0);
 
-        // Kyla (Has 1 failed grade < 75 -> Academic Probation)
-        Enrollment k1 = service.enrollStudent("2026-1003", "CCS0001", "2026 - 1st Semester");
-        Enrollment k2 = service.enrollStudent("2026-1003", "CCS0003", "2026 - 1st Semester");
-        Enrollment k3 = service.enrollStudent("2026-1003", "GED0001", "2026 - 1st Semester");
-        service.recordGrade(k1.getEnrollmentId(), 76.5);
-        service.recordGrade(k2.getEnrollmentId(), 71.0);
-        service.recordGrade(k3.getEnrollmentId(), 80.0);
+        // Kyla (Probation example)
+        enrollAndGrade(service, "2026-1003", "CCS0001", "2026 - 1st Semester", 76.5);
+        enrollAndGrade(service, "2026-1003", "CCS0003", "2026 - 1st Semester", 71.0);
+        enrollAndGrade(service, "2026-1003", "GED0001", "2026 - 1st Semester", 80.0);
 
-        // Rafael (Graduate student - 85.0 passing threshold)
-        Enrollment r1 = service.enrollStudent("2026-2001", "MCS701", "2026 - 1st Semester");
-        Enrollment r2 = service.enrollStudent("2026-2001", "CCS0021", "2026 - 1st Semester");
-        service.recordGrade(r1.getEnrollmentId(), 95.0);
-        service.recordGrade(r2.getEnrollmentId(), 82.0);
+        // Joshua
+        enrollAndGrade(service, "2026-1004", "CCS0001", "2026 - 1st Semester", 88.5);
+        enrollAndGrade(service, "2026-1004", "CCS0021", "2026 - 1st Semester", 91.0);
+        enrollAndGrade(service, "2026-1004", "GED0019", "2026 - 2nd Semester", 94.5);
+
+        // Bianca
+        enrollAndGrade(service, "2026-1005", "ACT0010", "2026 - 1st Semester", 96.0);
+        enrollAndGrade(service, "2026-1005", "GED0001", "2026 - 1st Semester", 92.0);
+        enrollAndGrade(service, "2026-1005", "GED0019", "2026 - 2nd Semester", 90.0);
+
+        // Christian
+        enrollAndGrade(service, "2026-1006", "CS0025", "2026 - 1st Semester", 84.0);
+        enrollAndGrade(service, "2026-1006", "IT0011", "2026 - 1st Semester", 81.5);
+
+        // Samantha (1 pending grade)
+        enrollAndGrade(service, "2026-1007", "GED0011", "2026 - 1st Semester", 92.5);
+        service.enrollStudent("2026-1007", "GED0019", "2026 - 2nd Semester");
+
+        // Rafael (Graduate student)
+        enrollAndGrade(service, "2026-2001", "MCS701", "2026 - 1st Semester", 95.0);
+        enrollAndGrade(service, "2026-2001", "CCS0021", "2026 - 1st Semester", 82.0);
+    }
+
+    private static void enrollAndGrade(StudentRecordService service, String studentId,
+                                       String courseCode, String semester, double grade) throws StudentRecordException {
+        Enrollment e = service.enrollStudent(studentId, courseCode, semester);
+        service.recordGrade(e.getEnrollmentId(), grade);
     }
 }

@@ -245,12 +245,18 @@ public class StudentRecordService {
     }
 
     /**
-     * Exports a student's transcript report to a PDF file using pure Java.
+     * Exports a student's official transcript report to a styled PDF file using pure Java.
      */
     public Path exportTranscriptToPdf(String studentId, Path targetPdfFile)
             throws StudentNotFoundException, DataPersistenceException, IOException {
-        String report = generateTranscript(studentId);
-        return SimplePdfExporter.writeTextAsPdf(report, targetPdfFile);
+        Student student = getStudentWithEnrollments(studentId);
+        List<Enrollment> enrollments = student.getEnrollments();
+        double cumulativeGpa = gpaCalculator.computeCumulativeGpa(enrollments);
+        int earnedCredits = gpaCalculator.computeEarnedCredits(enrollments, student.getPassingGrade());
+        String standing = student.computeAcademicStanding(cumulativeGpa);
+
+        return SimplePdfExporter.writeTranscriptPdf(
+                student, enrollments, cumulativeGpa, earnedCredits, standing, gpaCalculator, targetPdfFile);
     }
 
     private void validateStudent(Student student) throws ValidationException {
