@@ -1,0 +1,19 @@
+# Compiled class files
+out/
+bin/
+*.class
+
+# SQLite database files (runtime data)
+*.db
+*.db-journal
+*.sqlite
+
+# Exported transcripts
+exports/
+
+# IDE & OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
