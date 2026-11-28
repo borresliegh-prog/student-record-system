@@ -41,6 +41,11 @@ public class MainFrame extends JFrame {
 
     private final List<NavButton> navButtons = new ArrayList<>();
 
+    // Live SaaS KPI labels
+    private JLabel lblKpiStudents;
+    private JLabel lblKpiCourses;
+    private JLabel lblKpiEnrollments;
+
     // Students tab components
     private DefaultTableModel studentTableModel;
     private JTable studentTable;
@@ -140,6 +145,31 @@ public class MainFrame extends JFrame {
         titleBox.add(lblPageSubtitle);
         topBar.add(titleBox, BorderLayout.WEST);
 
+        // SaaS Top-Right Quick Actions (Academic Term Pill + Quick Dark Mode Toggle)
+        JPanel topActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        topActions.setOpaque(false);
+        JLabel termBadge = new JLabel("AY 2026-2027");
+        termBadge.setFont(Theme.FONT_SEMIBOLD);
+        termBadge.setForeground(Theme.isDarkMode() ? new Color(147, 197, 253) : new Color(30, 58, 138));
+        termBadge.setOpaque(true);
+        termBadge.setBackground(Theme.isDarkMode() ? new Color(30, 58, 138, 90) : new Color(219, 234, 254));
+        termBadge.setBorder(new EmptyBorder(6, 12, 6, 12));
+
+        Icons.Type quickIcon = Theme.isDarkMode() ? Icons.Type.SUN : Icons.Type.MOON;
+        JButton btnQuickTheme = Theme.createButton(
+                Theme.isDarkMode() ? "Light" : "Dark",
+                Icons.of(quickIcon, 14, Color.WHITE),
+                Theme.SECONDARY_BTN, Theme.SECONDARY_HOVER);
+        btnQuickTheme.addActionListener(e -> {
+            Theme.setDarkMode(!Theme.isDarkMode());
+            Theme.init();
+            initUI(CARD_STUDENTS);
+            refreshAllData();
+        });
+        topActions.add(termBadge);
+        topActions.add(btnQuickTheme);
+        topBar.add(topActions, BorderLayout.EAST);
+
         contentCards.setBorder(new EmptyBorder(18, 22, 18, 22));
         contentCards.add(createStudentsPanel(), CARD_STUDENTS);
         contentCards.add(createCoursesPanel(), CARD_COURSES);
@@ -232,13 +262,29 @@ public class MainFrame extends JFrame {
     }
 
     private JPanel createStudentsPanel() {
-        JPanel panel = new JPanel(new BorderLayout(0, 14));
+        JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setOpaque(false);
+
+        // Top SaaS KPI Strip + Search Card
+        JPanel topStack = new JPanel(new BorderLayout(0, 12));
+        topStack.setOpaque(false);
+
+        JPanel kpiRow = new JPanel(new GridLayout(1, 3, 14, 0));
+        kpiRow.setOpaque(false);
+        lblKpiStudents = new JLabel("0");
+        lblKpiCourses = new JLabel("0");
+        lblKpiEnrollments = new JLabel("0");
+        kpiRow.add(createKpiCard("Total Students", lblKpiStudents, Icons.Type.USERS, new Color(37, 99, 235)));
+        kpiRow.add(createKpiCard("Active Courses", lblKpiCourses, Icons.Type.BOOK, new Color(5, 150, 105)));
+        kpiRow.add(createKpiCard("Total Enrollments", lblKpiEnrollments, Icons.Type.CLIPBOARD, new Color(124, 58, 237)));
+        topStack.add(kpiRow, BorderLayout.NORTH);
 
         // Search Card
         JPanel searchCard = Theme.createCard();
-        searchCard.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 2));
-        searchCard.add(Theme.createFieldLabel("Search Student (ID / Name / Program):"));
+        searchCard.setLayout(new GridBagLayout());
+        GridBagConstraints sgbc = new GridBagConstraints();
+        sgbc.insets = new Insets(0, 6, 0, 6);
+        sgbc.fill = GridBagConstraints.HORIZONTAL;
         txtStudentSearch = Theme.createTextField(24);
         txtStudentSearch.setToolTipText("Filter students by ID, full name, or degree program");
         JButton btnSearch = Theme.createButton("Filter", Icons.of(Icons.Type.SEARCH, 14, Color.WHITE),
@@ -249,10 +295,12 @@ public class MainFrame extends JFrame {
             txtStudentSearch.setText("");
             refreshStudentTable("");
         });
-        searchCard.add(txtStudentSearch);
-        searchCard.add(btnSearch);
-        searchCard.add(btnClearSearch);
-        panel.add(searchCard, BorderLayout.NORTH);
+        sgbc.gridx = 0; sgbc.weightx = 0; searchCard.add(Theme.createFieldLabel("Search Student:"), sgbc);
+        sgbc.gridx = 1; sgbc.weightx = 1.0; searchCard.add(txtStudentSearch, sgbc);
+        sgbc.gridx = 2; sgbc.weightx = 0; searchCard.add(btnSearch, sgbc);
+        sgbc.gridx = 3; sgbc.weightx = 0; searchCard.add(btnClearSearch, sgbc);
+        topStack.add(searchCard, BorderLayout.SOUTH);
+        panel.add(topStack, BorderLayout.NORTH);
 
         // Table Card
         JPanel tableCard = Theme.createCard();
@@ -542,14 +590,42 @@ public class MainFrame extends JFrame {
         return panel;
     }
 
+    private JPanel createKpiCard(String title, JLabel valueLabel, Icons.Type iconType, Color accent) {
+        JPanel card = Theme.createCard();
+        card.setLayout(new BorderLayout(12, 0));
+
+        JLabel iconBox = new JLabel(Icons.of(iconType, 20, Color.WHITE), SwingConstants.CENTER);
+        iconBox.setOpaque(true);
+        iconBox.setBackground(accent);
+        iconBox.setPreferredSize(new Dimension(44, 44));
+
+        JPanel text = new JPanel(new GridLayout(2, 1, 0, 2));
+        text.setOpaque(false);
+        JLabel lblTitle = new JLabel(title);
+        lblTitle.setFont(Theme.FONT_SUBTITLE);
+        lblTitle.setForeground(Theme.textMuted());
+
+        valueLabel.setFont(Theme.FONT_TITLE);
+        valueLabel.setForeground(Theme.textPrimary());
+        text.add(lblTitle);
+        text.add(valueLabel);
+
+        card.add(iconBox, BorderLayout.WEST);
+        card.add(text, BorderLayout.CENTER);
+        return card;
+    }
+
     private JPanel createTranscriptPanel() {
         JPanel panel = new JPanel(new BorderLayout(0, 14));
         panel.setOpaque(false);
 
         JPanel topCard = Theme.createCard();
-        topCard.setLayout(new FlowLayout(FlowLayout.LEFT, 10, 2));
+        topCard.setLayout(new GridBagLayout());
+        GridBagConstraints tgbc = new GridBagConstraints();
+        tgbc.insets = new Insets(2, 6, 2, 6);
+        tgbc.fill = GridBagConstraints.HORIZONTAL;
 
-        txtTranscriptSearch = Theme.createTextField(16);
+        txtTranscriptSearch = Theme.createTextField(14);
         txtTranscriptSearch.setToolTipText("Type a student name or ID to filter the dropdown");
         txtTranscriptSearch.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { filterTranscriptStudents(); }
@@ -558,7 +634,7 @@ public class MainFrame extends JFrame {
         });
 
         cmbTranscriptStudent = new JComboBox<>();
-        cmbTranscriptStudent.setPreferredSize(new Dimension(260, 34));
+        cmbTranscriptStudent.setPreferredSize(new Dimension(340, 34));
         Theme.styleComboBox(cmbTranscriptStudent);
 
         JButton btnGenerate = Theme.createButton("Generate Transcript", Icons.of(Icons.Type.FILE_TEXT, 14, Color.WHITE),
@@ -568,12 +644,12 @@ public class MainFrame extends JFrame {
         btnGenerate.addActionListener(e -> handleGenerateTranscript());
         btnExportPdf.addActionListener(e -> handleExportTranscriptPdf());
 
-        topCard.add(Theme.createFieldLabel("Search Student:"));
-        topCard.add(txtTranscriptSearch);
-        topCard.add(Theme.createFieldLabel("Select:"));
-        topCard.add(cmbTranscriptStudent);
-        topCard.add(btnGenerate);
-        topCard.add(btnExportPdf);
+        tgbc.gridx = 0; tgbc.weightx = 0; topCard.add(Theme.createFieldLabel("Search:"), tgbc);
+        tgbc.gridx = 1; tgbc.weightx = 0.28; topCard.add(txtTranscriptSearch, tgbc);
+        tgbc.gridx = 2; tgbc.weightx = 0; topCard.add(Theme.createFieldLabel("Student:"), tgbc);
+        tgbc.gridx = 3; tgbc.weightx = 0.72; topCard.add(cmbTranscriptStudent, tgbc);
+        tgbc.gridx = 4; tgbc.weightx = 0; topCard.add(btnGenerate, tgbc);
+        tgbc.gridx = 5; tgbc.weightx = 0; topCard.add(btnExportPdf, tgbc);
         panel.add(topCard, BorderLayout.NORTH);
 
         JPanel previewCard = Theme.createCard();
@@ -961,6 +1037,18 @@ public class MainFrame extends JFrame {
         refreshCourseTable();
         refreshEnrollmentTable(txtEnrollmentSearch != null ? txtEnrollmentSearch.getText().trim() : "");
         refreshCombos();
+        refreshKpis();
+    }
+
+    private void refreshKpis() {
+        try {
+            if (lblKpiStudents != null) {
+                lblKpiStudents.setText(String.valueOf(service.getAllStudents().size()));
+                lblKpiCourses.setText(String.valueOf(service.getAllCourses().size()));
+                lblKpiEnrollments.setText(String.valueOf(service.getAllEnrollments().size()));
+            }
+        } catch (StudentRecordException ignored) {
+        }
     }
 
     private void refreshStudentTable(String filter) {

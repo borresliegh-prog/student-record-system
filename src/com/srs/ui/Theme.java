@@ -342,37 +342,54 @@ public final class Theme {
         JTable table = new JTable(model);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setFont(FONT_REGULAR);
-        table.setRowHeight(32);
-        table.setIntercellSpacing(new Dimension(0, 0));
+        table.setRowHeight(34);
+        table.setIntercellSpacing(new Dimension(1, 1));
         table.setGridColor(borderColor());
         table.setBackground(cardBg());
         table.setForeground(textPrimary());
-        table.setShowVerticalLines(false);
+        table.setShowHorizontalLines(true);
+        table.setShowVerticalLines(true);
         table.setFillsViewportHeight(true);
         table.setSelectionBackground(tableSelectBg());
         table.setSelectionForeground(textPrimary());
 
+        // Custom TableHeader renderer so Dark Mode & Light Mode colors ALWAYS apply cleanly
         JTableHeader header = table.getTableHeader();
-        header.setFont(FONT_SEMIBOLD);
-        header.setBackground(tableHeaderBg());
-        header.setForeground(darkMode ? new Color(226, 232, 240) : new Color(51, 65, 85));
-        header.setPreferredSize(new Dimension(header.getWidth(), 36));
-        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, borderColor()));
+        header.setPreferredSize(new Dimension(header.getWidth(), 38));
+        header.setReorderingAllowed(false);
+        header.setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object val, boolean isSelected,
+                                                           boolean hasFocus, int row, int col) {
+                JLabel lbl = (JLabel) super.getTableCellRendererComponent(tbl, val, isSelected, hasFocus, row, col);
+                lbl.setFont(FONT_SEMIBOLD);
+                lbl.setBackground(tableHeaderBg());
+                lbl.setForeground(darkMode ? new Color(241, 245, 249) : new Color(30, 41, 59));
+                lbl.setOpaque(true);
+                lbl.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(0, 0, 2, 1, borderColor()),
+                        new EmptyBorder(0, 12, 0, 12)
+                ));
+                lbl.setHorizontalAlignment(SwingConstants.LEFT);
+                return lbl;
+            }
+        });
 
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable tbl, Object val, boolean isSelected,
                                                            boolean hasFocus, int row, int col) {
-                Component c = super.getTableCellRendererComponent(tbl, val, isSelected, hasFocus, row, col);
+                JLabel lbl = (JLabel) super.getTableCellRendererComponent(tbl, val, isSelected, hasFocus, row, col);
+                lbl.setFont(col == 0 ? FONT_SEMIBOLD : FONT_REGULAR);
                 if (!isSelected) {
-                    c.setBackground(row % 2 == 0 ? cardBg() : tableAltRow());
-                    c.setForeground(textPrimary());
+                    lbl.setBackground(row % 2 == 0 ? cardBg() : tableAltRow());
+                    lbl.setForeground(textPrimary());
                 } else {
-                    c.setBackground(tableSelectBg());
-                    c.setForeground(textPrimary());
+                    lbl.setBackground(tableSelectBg());
+                    lbl.setForeground(textPrimary());
                 }
-                setBorder(new EmptyBorder(0, 10, 0, 10));
-                return c;
+                lbl.setBorder(new EmptyBorder(0, 12, 0, 12));
+                return lbl;
             }
         });
         return table;
